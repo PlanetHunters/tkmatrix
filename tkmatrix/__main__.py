@@ -1,5 +1,7 @@
 import os
 import sys
+import matplotlib
+matplotlib.use("Agg")   # no GUI backend: TkAgg (picked when DISPLAY is set) hangs the worker processes
 import pickle
 import yaml
 from argparse import ArgumentParser

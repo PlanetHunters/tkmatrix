@@ -235,6 +235,8 @@ class MATRIX:
         if search_input_result.star_info is None:
             search_input_result.star_info = lc_build.star_info
         search_input_result.ab = search_input_result.star_info.ld_coefficients
+        if search_input_result.ab is None and lc_build.star_info is not None:
+            search_input_result.ab = lc_build.star_info.ld_coefficients   # lcbuilder's estimate for this star
         if search_input_result.ab is None:
             raise ValueError("Limb Darkening parameters were not found. Please provide them in the STAR properties.")
         # units for ellc
@@ -365,6 +367,7 @@ class MATRIX:
         assert phases is not None and isinstance(phases, int) and phases > 0
         if period_grid is not None:
             min_period = np.nanmin(period_grid)
+            max_period = np.nanmax(period_grid)
         else:
             assert min_period is not None and isinstance(min_period, (int, float)) and min_period > 0
             assert max_period is not None and isinstance(max_period, (int, float)) and max_period > 0
@@ -435,6 +438,7 @@ class MATRIX:
         assert phases is not None and isinstance(phases, int) and phases > 0
         if period_grid is not None:
             min_period = np.nanmin(period_grid)
+            max_period = np.nanmax(period_grid)
         else:
             assert min_period is not None and isinstance(min_period, (int, float)) and min_period > 0
             assert max_period is not None and isinstance(max_period, (int, float)) and max_period > 0
@@ -1124,6 +1128,10 @@ class MATRIX:
         phases_str = "phase" if phases == 1 else "phases"
         period_grid = np.sort(df['period'].unique())
         radius_grid = np.sort(df[column].unique())
+        if len(period_grid) < 2 or len(radius_grid) < 2:
+            logging.warning("Skipping the recovery plot: it needs at least two periods and two %s values "
+                            "(found %d and %d). The reports are written.", column, len(period_grid), len(radius_grid))
+            return
         bins = [MATRIX.grid_cell_edges(period_grid), MATRIX.grid_cell_edges(radius_grid)]
         # period_grid_means, edges, binnum = binned_statistic(np.arange(0, len(period_grid)), period_grid,
         #                                                     statistic='mean', bins=len(period_grid) // binning)
