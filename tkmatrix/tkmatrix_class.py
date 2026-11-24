@@ -811,8 +811,16 @@ class MATRIX:
                     search_input.inject_file_dir = inject_dir + file
                     search_input.dir = inject_dir
                     search_inputs = search_inputs + [search_input]
+            if use_search_cache:
+                # One pool per radius column, smallest first: every phase of a radius is reported before any larger
+                # radius starts, so a phase recovered at a smaller radius is always taken from the cache.
+                columns = sorted({search_input.r_planet for search_input in search_inputs})
+                batches = [[s for s in search_inputs if s.r_planet == r] for r in columns]
+            else:
+                batches = [search_inputs]
             with Pool(processes=self.search_input.cores) as pool:
-                pool.starmap(MATRIX.recover_period, [(search_input, lock) for search_input in search_inputs])
+                for batch in batches:
+                    pool.starmap(MATRIX.recover_period, [(search_input, lock) for search_input in batch])
         else:
             search_input = self.search_input
             for file in sorted(os.listdir(inject_dir)):
