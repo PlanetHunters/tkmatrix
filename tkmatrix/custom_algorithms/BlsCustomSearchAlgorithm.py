@@ -11,6 +11,23 @@ from lcbuilder.star.starinfo import StarInfo
 from tkmatrix.custom_algorithms.custom_search import CustomSearchAlgorithm
 
 
+def bls_durations(rstar_min, rstar_max, mstar_min, mstar_max, min_period, max_period, step=1.25):
+    """BLS trial durations (days) for this star and period range, instead of lightkurve's fixed 0.05-0.33 d.
+
+    From half the central transit duration of the shortest orbit (smallest, most massive star: grazing and high
+    impact parameters are shorter) to 1.5 times that of the longest (largest, least massive star), in geometric
+    steps; kept below the shortest period, as BoxLeastSquares requires. For an M9 dwarf (0.1 R_sun) the transits of
+    the habitable zone last 30-55 min: the fixed grid started at 72 min and lost about a third of the SNR."""
+    def central(period, r_sun, m_sun):
+        a_rsun = 215.032 * (m_sun * (period / 365.25) ** 2) ** (1 / 3)
+        return period / np.pi * np.arcsin(min(1.0, r_sun / a_rsun))
+    shortest = 0.5 * central(min_period, rstar_min, mstar_max)
+    longest = 1.5 * central(max_period, rstar_max, mstar_min)
+    longest = min(longest, 0.9 * min_period)
+    n = max(2, int(np.ceil(np.log(longest / shortest) / np.log(step))) + 1)
+    return np.geomspace(shortest, longest, n)
+
+
 class BlsCustomSearchAlgorithm(CustomSearchAlgorithm):
     """
     Custom search algorithm to be implemented if injecting a custom search class in the properties file
@@ -102,7 +119,10 @@ class BlsCustomSearchAlgorithm(CustomSearchAlgorithm):
                                                                                   oversampling, star_info,
                                                                                   transits_min_count)
             lc = lightkurve.LightCurve(time=time, flux=flux)
-            results = lc.to_periodogram(method='bls', period=tls_period_grid, frequency_factor=oversampling * 100)
+            durations = bls_durations(rstar_min, rstar_max, mstar_min, mstar_max, np.min(tls_period_grid),
+                                      np.max(tls_period_grid))
+            results = lc.to_periodogram(method='bls', period=tls_period_grid, duration=durations,
+                                        frequency_factor=oversampling * 100)
             max_power_index = np.argmax(results.power)
             sde = results.power[max_power_index].value / np.nanmedian(results.power).value
             t0 = results.transit_time_at_max_power.value
