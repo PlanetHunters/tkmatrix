@@ -194,6 +194,9 @@ class MATRIX:
                                         auto_detrend_enabled, auto_detrend_method, auto_detrend_ratio, auto_detrend_period, cache_dir,
                                         oscillation_reduction, oscillation_min_snr, oscillation_amplitude_threshold, oscillation_ws_percent,
                                         oscillation_min_period, oscillation_max_period, cores, search_engine)
+        # prepare_algorithm is not a dataclass field of SearchInput (no annotation) and is not in the call above:
+        # without this line the PREPARE_ALGORITHM of the properties was silently ignored.
+        self.search_input.prepare_algorithm = prepare_algorithm
 
     @staticmethod
     def retrieve_object_data(search_input: SearchInput, inject_dir=None):
