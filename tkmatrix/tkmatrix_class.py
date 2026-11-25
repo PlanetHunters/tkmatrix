@@ -7,6 +7,8 @@ import sys
 import traceback
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import Pool
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 from time import monotonic
 
@@ -822,9 +824,17 @@ class MATRIX:
                 batches = [[s for s in search_inputs if s.r_planet == r] for r in columns]
             else:
                 batches = [search_inputs]
-            with Pool(processes=self.search_input.cores) as pool:
+            # ProcessPoolExecutor, not Pool: when a worker dies (the OOM killer, for instance) Pool.starmap waits
+            # forever for its task; the executor raises BrokenProcessPool and the run stops with the reason.
+            context = multiprocessing.get_context("fork")
+            with ProcessPoolExecutor(max_workers=self.search_input.cores, mp_context=context) as executor:
                 for batch in batches:
-                    pool.starmap(MATRIX.recover_period, [(search_input, lock) for search_input in batch])
+                    try:
+                        list(executor.map(MATRIX.recover_period, batch, [lock] * len(batch)))
+                    except BrokenProcessPool as error:
+                        raise RuntimeError("A recovery worker died (killed by the system, often for lack of memory): "
+                                           "the run stops instead of waiting for it. Lower CPUS and run again; "
+                                           "a_tls_report.csv keeps the scenarios already finished.") from error
         else:
             search_input = self.search_input
             for file in sorted(os.listdir(inject_dir)):
