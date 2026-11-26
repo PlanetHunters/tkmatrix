@@ -1,9 +1,12 @@
+import contextlib
 import copy
 import dataclasses
+import gc
 import logging
 import multiprocessing
 import shutil
 import sys
+import tempfile
 import traceback
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import Pool
@@ -53,12 +56,12 @@ class SearchInput:
     eleanor_corr_flux: str = 'pca_flux'
     outliers_sigma: float = None
     high_rms_enabled: bool = True
-    high_rms_threshold: float = 2.5,
+    high_rms_threshold: float = 2.5
     high_rms_bin_hours: float = 4
     smooth_enabled: bool = False
     auto_detrend_enabled: bool = False
     auto_detrend_method: str = "cosine"
-    auto_detrend_ratio: float = 0.25,
+    auto_detrend_ratio: float = 0.25
     auto_detrend_period: float = None
     prepare_algorithm = None
     cache_dir: str = os.path.expanduser('~') + "/"
@@ -67,7 +70,7 @@ class SearchInput:
     oscillation_amplitude_threshold: float = 0.001
     oscillation_ws_percent: float = 0.01
     oscillation_min_period: float = 0.002
-    oscillation_max_period: float = 0.2,
+    oscillation_max_period: float = 0.2
     cores: int = multiprocessing.cpu_count() - 1
     search_engine: str = 'cpu'
     ab: tuple[float] = None
@@ -291,8 +294,45 @@ class MATRIX:
                 object_info.oscillation_max_period < object_info.oscillation_min_period:
             logging.info("Stellar oscillation period has been set to empty. Defaulting to 1/3 the minimum search period")
             object_info.oscillation_max_period = MATRIX.MIN_SEARCH_PERIOD / 3
-        lc_build = lcbuilder_object.build(object_info, inject_dir, search_input.cache_dir, search_input.cores)
+        # Its own directory, deleted afterwards: lcbuilder writes lc.csv and diagnostic files into the directory it
+        # gets, and the workers were overwriting the inject dir's lc.csv (the original light curve) at the same time.
+        build_dir = tempfile.mkdtemp(prefix="rebuild_", dir=inject_dir)
+        try:
+            with MATRIX._no_lcbuilder_plots(object_info):
+                lc_build = lcbuilder_object.build(object_info, build_dir + "/", search_input.cache_dir,
+                                                  search_input.cores)
+        finally:
+            shutil.rmtree(build_dir, ignore_errors=True)
         return lc_build, object_info
+
+    @staticmethod
+    @contextlib.contextmanager
+    def _no_lcbuilder_plots(object_info):
+        """Skip lcbuilder's diagnostic plots while it rebuilds an injected curve for the recovery.
+
+        LcBuilder.build draws and saves twelve figures (periodograms, autocorrelations, flux per segment) that MATRIX
+        deletes at the end: about 5 s of the ~40 s of a scenario, the full O(N^2) autocorrelation of the curve, and
+        the memory of the figures (a worker short of memory failed writing one of these PNGs and lost its scenario).
+        The light curve is not affected. The initial periodogram is still computed, without plot, when auto-detrend
+        has to pick its period from it."""
+        names = ("_LcBuilder__plot_periodogram", "_LcBuilder__plot_autocorrelation", "_LcBuilder__plot_flux_diff")
+        originals = {name: getattr(LcBuilder, name, None) for name in names}
+        if any(original is None for original in originals.values()):   # another lcbuilder: leave it as it is
+            yield
+            return
+        needs_periodogram = object_info.auto_detrend_enabled and object_info.auto_detrend_period is None
+
+        def periodogram(self, lc, min_period, max_period, oversample, object_id, filename):
+            return lc.to_periodogram(minimum_period=min_period, maximum_period=max_period,
+                                     oversample_factor=oversample) if needs_periodogram else None
+        setattr(LcBuilder, names[0], periodogram)
+        setattr(LcBuilder, names[1], lambda self, *args, **kwargs: None)
+        setattr(LcBuilder, names[2], lambda self, *args, **kwargs: None)
+        try:
+            yield
+        finally:
+            for name, original in originals.items():
+                setattr(LcBuilder, name, original)
 
     @staticmethod
     def build_inject_dir(dir, object_info):
@@ -458,7 +498,7 @@ class MATRIX:
             assert steps_radius is not None and isinstance(steps_radius, (int)) and steps_radius > 0
             assert max_radius >= min_radius
             radius_grid = np.linspace(min_radius, max_radius, steps_radius) if radius_grid_geom == "lin" \
-                else np.logspace(np.log10(min_radius), np.log10(max_radius), steps_period)
+                else np.logspace(np.log10(min_radius), np.log10(max_radius), steps_radius)
         radius_grid = np.round(radius_grid, 2)
         inject_dir, self.object_info, lc_build, self.search_input = MATRIX.retrieve_object_data(self.search_input,
                                                                                                 inject_dir)
@@ -499,7 +539,8 @@ class MATRIX:
             for t0 in np.linspace(time[0], time[0] + period, phases + 2)[1:-1]:
                 for rplanet in radius_grid:
                     rplanet = np.around(rplanet, decimals=2) * u.R_earth
-                    inject_models.append(InjectModel(inject_dir, time, np.array(flux0), np.array(flux_err), self.search_input.rstar, self.search_input.mstar, t0,
+                    # the same arrays for every scenario: make_model writes a new flux and does not modify them
+                    inject_models.append(InjectModel(inject_dir, time, flux0, flux_err, self.search_input.rstar, self.search_input.mstar, t0,
                                                      period, rplanet, self.search_input.exposure_time, self.search_input.ab))
         with Pool(processes=self.search_input.cores) as pool:
             pool.map(InjectModel.make_model, inject_models)
@@ -804,8 +845,6 @@ class MATRIX:
                                            'found', 'snr', 'sde', 'run'])
         run_reports_df = pd.DataFrame(columns=['period', 'radius', 'epoch', 'duration_found', 'period_found', 'epoch_found',
                                            'found', 'snr', 'sde', 'run'])
-        m = multiprocessing.Manager()
-        lock = m.Lock()
         if transit_template == 'bls-periodogram':
             search_inputs: list = []
             reports_df.to_csv(inject_dir + '/a_tls_report.csv', index=False)
@@ -829,15 +868,38 @@ class MATRIX:
                 batches = [search_inputs]
             # ProcessPoolExecutor, not Pool: when a worker dies (the OOM killer, for instance) Pool.starmap waits
             # forever for its task; the executor raises BrokenProcessPool and the run stops with the reason.
+            # The report lock is a plain fork lock that the workers inherit (no Manager server process, which was
+            # another copy of this process), and gc.freeze keeps the collector of every worker from touching, and
+            # so copying, the objects inherited from this process.
             context = multiprocessing.get_context("fork")
-            with ProcessPoolExecutor(max_workers=self.search_input.cores, mp_context=context) as executor:
-                for batch in batches:
-                    try:
-                        list(executor.map(MATRIX.recover_period, batch, [lock] * len(batch)))
-                    except BrokenProcessPool as error:
-                        raise RuntimeError("A recovery worker died (killed by the system, often for lack of memory): "
-                                           "the run stops instead of waiting for it. Lower CPUS and run again; "
-                                           "a_tls_report.csv keeps the scenarios already finished.") from error
+            lock = context.Lock()
+            gc.collect()
+            gc.freeze()
+            failed = []
+            try:
+                with ProcessPoolExecutor(max_workers=self.search_input.cores, mp_context=context,
+                                         initializer=MATRIX._set_report_lock, initargs=(lock,)) as executor:
+                    for batch in batches:
+                        try:
+                            failed_batch = [s for s, ok in zip(batch, executor.map(MATRIX.recover_period, batch))
+                                            if not ok]
+                            if len(failed_batch) > 0:   # one more try, before any larger radius uses the cache
+                                print(f"Retrying {len(failed_batch)} failed scenarios")
+                                failed += [s for s, ok in zip(failed_batch,
+                                                              executor.map(MATRIX.recover_period, failed_batch))
+                                           if not ok]
+                        except BrokenProcessPool as error:
+                            raise RuntimeError("A recovery worker died (killed by the system, often for lack of "
+                                               "memory): the run stops instead of waiting for it. Lower CPUS and run "
+                                               "again; a_tls_report.csv keeps the scenarios already finished.") \
+                                from error
+            finally:
+                gc.unfreeze()
+            if len(failed) > 0:
+                # a scenario left out of the report would lower the number injected without notice
+                raise RuntimeError(f"{len(failed)} scenarios failed twice and are not in a_tls_report.csv: " +
+                                   ", ".join(os.path.basename(s.inject_file_dir) for s in failed) +
+                                   ". Their tracebacks are in the log.")
         else:
             search_input = self.search_input
             for file in sorted(os.listdir(inject_dir)):
@@ -905,8 +967,15 @@ class MATRIX:
                         print("File not valid: " + file)
         self.remove_non_results_files(inject_dir)
 
+    _report_lock = None
+
     @staticmethod
-    def recover_period(search_input: SearchInput, lock):
+    def _set_report_lock(lock):
+        """Pool initializer: the lock of the shared reports, inherited by the worker when it is forked."""
+        MATRIX._report_lock = lock
+
+    @staticmethod
+    def recover_period(search_input: SearchInput, lock=None):
         """Recover a single injected transit from an in-memory CSV file (multiprocessing worker).
 
         Reads the injected light curve file, optionally checks the search cache,
@@ -917,9 +986,15 @@ class MATRIX:
         ----------
         search_input : SearchInput
             Search configuration including period, radius, epoch, and inject file path.
-        lock : multiprocessing.Lock
-            Lock for thread-safe writing to the shared report CSVs.
+        lock : multiprocessing.Lock, optional
+            Lock for thread-safe writing to the shared report CSVs. Default: the one set by the pool initializer.
+
+        Returns
+        -------
+        bool
+            False when the scenario failed and was not written to the reports.
         """
+        lock = lock if lock is not None else MATRIX._report_lock
         try:
             df = pd.read_csv(search_input.inject_file_dir, float_precision='round_trip', sep=',',
                              usecols=['time', 'flux', 'flux_err'])
@@ -985,9 +1060,11 @@ class MATRIX:
                                                             ascending=[True, True, True, True])
                 reports_df.to_csv(search_input.dir + "a_tls_report.csv", index=False)
                 run_reports_df.to_csv(search_input.dir + "a_tls_report_per_run.csv", index=False)
+            return True
         except Exception as e:
             traceback.print_exc()
             print("File not valid: " + search_input.inject_file_dir)
+            return False
 
     def remove_non_results_files(self, inject_dir):
         """

@@ -119,9 +119,10 @@ class BlsCustomSearchAlgorithm(CustomSearchAlgorithm):
                                                                                   oversampling, star_info,
                                                                                   transits_min_count)
             lc = lightkurve.LightCurve(time=time, flux=flux)
-            durations = bls_durations(rstar_min, rstar_max, mstar_min, mstar_max, np.min(tls_period_grid),
-                                      np.max(tls_period_grid))
-            results = lc.to_periodogram(method='bls', period=tls_period_grid, duration=durations,
+            # not `durations`: that name holds the durations found, returned for the reports
+            trial_durations = bls_durations(rstar_min, rstar_max, mstar_min, mstar_max, np.min(tls_period_grid),
+                                            np.max(tls_period_grid))
+            results = lc.to_periodogram(method='bls', period=tls_period_grid, duration=trial_durations,
                                         frequency_factor=oversampling * 100)
             max_power_index = np.argmax(results.power)
             sde = results.power[max_power_index].value / np.nanmedian(results.power).value
