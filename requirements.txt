@@ -46,7 +46,7 @@ joblib==1.6.0
 k2plr==0.2.9
 keyring==25.7.0
 kiwisolver==1.5.1
-lcbuilder==0.26.0
+lcbuilder==0.27.1
 lightkurve==2.5.0
 llvmlite==0.44.0
 MarkupSafe==3.0.4

@@ -1,4 +1,3 @@
-import contextlib
 import copy
 import dataclasses
 import gc
@@ -148,7 +147,7 @@ class MATRIX:
         initial_transit_mask : list of dict, optional
             Known transiting planets to mask in the light curve.
         eleanor_corr_flux : str, optional
-            Eleanor flux correction type. Default ``'pca_flux'``.
+            Ignored: lcbuilder 0.27 removed eleanor. Kept so that existing calls keep working.
         outliers_sigma : float, optional
             Sigma-clipping threshold for outlier removal.
         high_rms_enabled : bool, optional
@@ -227,7 +226,7 @@ class MATRIX:
         object_info = lcbuilder_object.build_object_info(search_input.target, [search_input.author], search_input.sectors,
                                                          search_input.file, [search_input.exposure_time],
                                                          None, None, search_input.star_info, None,
-                                                         search_input.eleanor_corr_flux, search_input.outliers_sigma,
+                                                         search_input.outliers_sigma,
                                                          False, search_input.high_rms_threshold,
                                                          search_input.high_rms_bin_hours, False,
                                                          False, search_input.auto_detrend_method,
@@ -280,7 +279,7 @@ class MATRIX:
         object_info = lcbuilder_object.build_object_info("", None, None, recovery_file, [search_input.exposure_time],
                                                        search_input.initial_mask, search_input.initial_transit_mask,
                                                        search_input.star_info, None,
-                                                       search_input.eleanor_corr_flux, search_input.outliers_sigma,
+                                                       search_input.outliers_sigma,
                                                        search_input.high_rms_enabled, search_input.high_rms_threshold,
                                                        search_input.high_rms_bin_hours, search_input.smooth_enabled,
                                                        search_input.auto_detrend_enabled, search_input.auto_detrend_method,
@@ -298,41 +297,13 @@ class MATRIX:
         # gets, and the workers were overwriting the inject dir's lc.csv (the original light curve) at the same time.
         build_dir = tempfile.mkdtemp(prefix="rebuild_", dir=inject_dir)
         try:
-            with MATRIX._no_lcbuilder_plots(object_info):
-                lc_build = lcbuilder_object.build(object_info, build_dir + "/", search_input.cache_dir,
-                                                  search_input.cores)
+            # no diagnostic plots: twelve figures per scenario (and an O(N^2) autocorrelation) that are deleted at
+            # the end; a worker short of memory once failed saving one of them and lost its scenario
+            lc_build = lcbuilder_object.build(object_info, build_dir + "/", search_input.cache_dir,
+                                              search_input.cores, plots=False)
         finally:
             shutil.rmtree(build_dir, ignore_errors=True)
         return lc_build, object_info
-
-    @staticmethod
-    @contextlib.contextmanager
-    def _no_lcbuilder_plots(object_info):
-        """Skip lcbuilder's diagnostic plots while it rebuilds an injected curve for the recovery.
-
-        LcBuilder.build draws and saves twelve figures (periodograms, autocorrelations, flux per segment) that MATRIX
-        deletes at the end: about 5 s of the ~40 s of a scenario, the full O(N^2) autocorrelation of the curve, and
-        the memory of the figures (a worker short of memory failed writing one of these PNGs and lost its scenario).
-        The light curve is not affected. The initial periodogram is still computed, without plot, when auto-detrend
-        has to pick its period from it."""
-        names = ("_LcBuilder__plot_periodogram", "_LcBuilder__plot_autocorrelation", "_LcBuilder__plot_flux_diff")
-        originals = {name: getattr(LcBuilder, name, None) for name in names}
-        if any(original is None for original in originals.values()):   # another lcbuilder: leave it as it is
-            yield
-            return
-        needs_periodogram = object_info.auto_detrend_enabled and object_info.auto_detrend_period is None
-
-        def periodogram(self, lc, min_period, max_period, oversample, object_id, filename):
-            return lc.to_periodogram(minimum_period=min_period, maximum_period=max_period,
-                                     oversample_factor=oversample) if needs_periodogram else None
-        setattr(LcBuilder, names[0], periodogram)
-        setattr(LcBuilder, names[1], lambda self, *args, **kwargs: None)
-        setattr(LcBuilder, names[2], lambda self, *args, **kwargs: None)
-        try:
-            yield
-        finally:
-            for name, original in originals.items():
-                setattr(LcBuilder, name, original)
 
     @staticmethod
     def build_inject_dir(dir, object_info):
