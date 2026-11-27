@@ -9,7 +9,6 @@ import tempfile
 import traceback
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import Pool
-from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 from time import monotonic
