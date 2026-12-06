@@ -9,6 +9,9 @@ import pandas as pd
 import pytest
 import yaml
 
+# The real command in a subprocess: the star is downloaded from MAST (network). The run with photometry takes 213 s on 2 threads (slow).
+pytestmark = [pytest.mark.e2e, pytest.mark.network]
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
@@ -57,6 +60,7 @@ def test_cli_rv_only(tmp_path):
     assert not os.path.exists(os.path.join(inject_dir, "a_tls_report.csv"))
 
 
+@pytest.mark.slow
 def test_cli_rv_and_photometry(tmp_path):
     inject_dir = assert_rv_outputs(tmp_path, run_cli(tmp_path, photometry=True))
     assert os.path.exists(os.path.join(inject_dir, "a_tls_report.csv"))

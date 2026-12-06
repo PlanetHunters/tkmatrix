@@ -20,6 +20,8 @@ from tkmatrix.tkmatrix_class import MATRIX
 
 REPORT_COLUMNS = ['period', 'mass', 'epoch', 'period_found', 'epoch_found', 'mass_found', 'found', 'snr', 'sde', 'run',
                   'fap']
+pytestmark = pytest.mark.integration
+
 PERIOD = 6.3
 K = 8.0
 

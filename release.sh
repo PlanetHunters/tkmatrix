@@ -34,7 +34,10 @@ rm -f tests.log
 rm -rf dist* .tox .pytest_cache build tkmatrix-reqs *egg-info
 "${CONDA_EXE}" env remove -n tkmatrix-reqs -y 2>/dev/null || true
 if [[ "${run_tests}" == true ]]; then
-  if python -m tox -r -e py311 > tests.log; then
+  # gha (offline, not slow) and local (network and slow) together are every test (docs/TESTING.md). tox-conda builds the
+  # environments with conda, as tox.ini describes.
+  python -m pip install -q tox-conda
+  if python -m tox -r -e py311-gha,py311-local > tests.log; then
     tests_results=$(grep "congratulations" tests.log || true)
     if [[ -z "${tests_results}" ]]; then
       echo "Tests failed; release aborted." >&2
@@ -53,6 +56,13 @@ RELEASE_PYTHON="${CONDA_BASE}/envs/tkmatrix-reqs/bin/python"
 "${RELEASE_PYTHON}" -m pip install -U pip setuptools numpy==2.1.1
 sed -i '5s/.*/version = "'${git_tag}'"/' setup.py
 "${RELEASE_PYTHON}" -m pip install -e .
+if [[ "${run_tests}" == true && -f tools/verify_package.sh ]]; then
+  # What the tests cannot see because they run on the source tree: the package that is going to be published, installed clean.
+  if ! bash tools/verify_package.sh "${RELEASE_PYTHON}"; then
+    echo "The built package did not verify; release aborted." >&2
+    exit 1
+  fi
+fi
 "${RELEASE_PYTHON}" -m pip list --format=freeze > requirements.txt
 git add requirements.txt setup.py
 git commit -m "Preparing release ${git_tag}"

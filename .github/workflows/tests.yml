@@ -19,18 +19,35 @@ jobs:
         py:
           - "3.11"
         toxenv:
-          - "py311"
+          # The offline, not slow tests (docs/TESTING.md). The network tests run at night and in the release: a pull request
+          # must not depend on MAST, which throttles the machines of the CI.
+          - "py311-gha"
     steps:
       - name: Setup python for test ${{ matrix.py }}
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.py }}
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Install the system tools that tkmatrix needs (ellc is built with gfortran)
+        run: sudo apt-get update && sudo apt-get install -y gcc gfortran
       - name: Install tox
         run: python -m pip install tox
       - name: Run test suite
         run: tox -vv -e "${{ matrix.toxenv }}"
-        env:
-          PYTEST_ADDOPTS: "-vv --durations=10"
+
+  package:
+    name: the built package installs and runs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install the system tools that tkmatrix needs
+        run: sudo apt-get update && sudo apt-get install -y gcc gfortran
+      - name: Build, install in a clean environment and check
+        run: bash tools/verify_package.sh python

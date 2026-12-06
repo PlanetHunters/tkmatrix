@@ -1,0 +1,33 @@
+# Changelog
+
+This file starts with the pull request that introduced it. What happened before is in the history of the repository and in its
+releases on GitHub and PyPI.
+
+## Unreleased
+
+### Added
+
+- The tests have a strategy (`docs/TESTING.md`): every test has a type (`unit` by default, `integration`, `e2e`, `smoke`,
+  `regression`, `perf`) and may have conditions (`network`, `slow`), declared in `pytest.ini` and added by `conftest.py`.
+  A `network` test is skipped, not failed, when MAST cannot be reached or answers an error (`tkmatrix/tests/service_errors.py`).
+- `tox -e py311-gha` (offline and not slow, in parallel, with the sockets closed), `py311-local` (network and slow) and
+  `py311-nightly`. `tox` alone runs `gha` and `local`, which is every test.
+- A nightly workflow for the tests that need MAST; the pull request workflow runs `py311-gha` and a `package` job.
+- `tools/verify_package.sh` (build the package, install it in a clean environment, check the packaged data, the imports, the
+  command and `pip check`) and `tools/verify_release.sh` (the same for a published version, in a clean container).
+- `tkmatrix/tests/test_docs_commands.py`: the commands and the properties that the documents show must exist.
+- `docs/AGENTS_USER.md`, a guide for people who use tkmatrix with an AI agent, and a pull request template with a `Docs` section.
+
+### Changed
+
+- `release.sh --tests` runs `py311-gha` and `py311-local` (every test) and then `tools/verify_package.sh` on the package that it is
+  going to publish.
+- The pull request workflow no longer runs the tests that download from MAST (the whole suite took 26 minutes and a timeout of MAST
+  failed `test_inject_dir`); they run at night and in the release, where a service error is a skip.
+- `AGENTS.md`: the version, the dependencies and the tests that it listed were out of date, and it has the rule that every pull
+  request updates the documentation, everywhere, in the same pull request.
+
+### Fixed
+
+- README, installation page: `python3.8` (the package needs Python 3.11 or newer), "SHERLOCK" where it meant MATRIX, a path of the
+  `Dockerfile` that does not exist, and `a_tls_report.png`, a file that is not written (it is `inj-rec.png`).

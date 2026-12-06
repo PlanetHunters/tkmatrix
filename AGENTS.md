@@ -6,12 +6,24 @@
 
 Always understand the user's question or command fully before writing any code. If there is any ambiguity or doubt about what to change, ask clarifying questions. Only make edits when the action is clear and unambiguous. Do not assume intent — confirm it.
 
+## Read the `docs/` folder first
+
+The `docs/` folder says how the project is meant to be worked on. Before anything beyond a trivial edit, read what applies, and
+update it in the same change when you change what it describes:
+
+| When you... | Read |
+|---|---|
+| write, change, run or fix tests; decide where a check belongs; touch the CI, `tox.ini` or `release.sh` | `docs/TESTING.md`: the types of test, what runs at each stage of the life of a change, what a test may do |
+| change a command, an option or a property | `tkmatrix/properties.yaml` (the reference), the README, `docs/AGENTS_USER.md` and the pages of `docs/source/`; `test_docs_commands.py` fails when a document shows a command or a property that does not exist |
+| change a system requirement or the installation | `docs/source/installation.rst`, the README and the `Dockerfile`; the guide for users repeats the requirements |
+| explain tkmatrix to a person who uses it | `docs/AGENTS_USER.md`, the guide that users copy as their `AGENTS.md` |
+
 ## Project Intent
 
 **tkmatrix** (MATRIX ToolKit) is an injection-recovery software for exoplanet research. It creates grids of synthetic transiting exoplanet signals (varying periods, radii, and epochs) injected into real light curves, then attempts to recover them using transit search algorithms (TLS, BLS, etc.). A key feature is **multi-phase analysis**, where multiple epochs are tested for each period-radius combination, improving accuracy over traditional 2D approaches.
 
 - **Package:** `tkmatrix`
-- **Version:** `0.13.1`
+- **Version:** `0.16.0` (the version is in `setup.py`; `release.sh` sets it)
 - **Authors:** M. Devora-Pajares & F.J. Pozuelos
 - **License:** MIT
 - **Repository:** https://github.com/PlanetHunters/tkmatrix
@@ -33,8 +45,12 @@ tkmatrix/
 ├── ravex/                   # RV engine, pinned to a tag (git submodule). Never depend on `ravex` from PyPI: it is an unrelated package
 ├── properties.yaml          # Default/reference configuration schema
 ├── programmatic.py           # Example programmatic API usage
-└── tests/
-    └── test_tkmatrix.py
+└── tests/                   # see docs/TESTING.md
+    ├── test_rv_unit.py, test_ellc_dependency.py   # unit
+    ├── test_rv_integration.py                      # integration, offline (only the loading of the star is stubbed)
+    ├── test_tkmatrix.py, test_rv_e2e.py            # real MAST: network and slow
+    ├── test_docs_commands.py                       # smoke: the documents show commands and properties that exist
+    └── service_errors.py, test_service_errors.py   # which errors are the service's and not the code's
 ```
 
 ### Key Classes
@@ -142,46 +158,40 @@ docker run -it -v $(pwd):/work tkmatrix
 
 | Package | Purpose |
 |---------|---------|
-| `lcbuilder==0.26.0` | Light curve building, object info, star catalogs |
-| `foldedleastsquares==1.1.11` | TLS search engine |
+| `lcbuilder==0.27.1` | Light curve building, object info, star catalogs |
+| `foldedleastsquares` | TLS search engine (comes through `lcbuilder`, which pins it exactly) |
 | `lightkurve==2.5.0` | Mission data download |
 | `batman-package==2.5.3` | Transit modeling |
 | `numpy==2.1.1` | Core numerics |
 | `astropy==7.0.1`, `astroquery==0.4.10` | Astronomy stack |
 | `matplotlib==3.10.1`, `seaborn==0.13.2`, `corner==2.2.3` | Plotting |
-| `torch==2.7.0` | PyTorch |
 | `Cython==3.0.6`, `numba==0.61.2`, `pybind11==2.11.1` | Compiled extensions |
 
 ## Build & Test
 
-### Run Tests (tox — recommended)
+### Testing
+
+The strategy, the stages of the life of a change and what a test may do are in **`docs/TESTING.md`**: read it before you write, run
+or move a test. In short: every test has a type (`unit` is the default; `integration`, `e2e`, `smoke`, `regression`, `perf`) and may
+have conditions (`network`: needs MAST; `slow`: about a minute or more), all declared in `pytest.ini` and added by `conftest.py`.
 
 ```bash
-tox
+tox -e py311-gha     # what the pull request runs: offline and not slow, in parallel, with the sockets closed
+tox -e py311-local   # what the gha stage leaves out: network and slow (the release runs both)
+tox -e py311-nightly # what runs every night in the CI: the network tests with retries, then the slow offline ones
+pytest -m "not network and not slow" tkmatrix/tests    # the same as gha, without tox, while you work
 ```
 
-- Uses `tox-conda` to provision a Python 3.11 environment.
-- Installs `numpy==2.1.1`, `pytest`, `setuptools`, `wheel`, `Cython`.
-- Command: `pytest -v tkmatrix/tests/`
-
-### Run Tests (pytest directly)
-
-```bash
-pytest -v tkmatrix/tests/
-```
-
-### Test Suite
-
-Located in `tkmatrix/tests/test_tkmatrix.py`:
-- `test_inject_one` — basic injection + recovery
-- `test_inject_9_preserve` — injection with preserve and plotting
-- `test_inject_four`, `test_inject_multiphase` — multi-phase injection
-- `test_inject_inputs` — bad input validation
-- `test_inject_dir` — directory collision handling
-- `test_star_info` — custom vs catalog star info
-- `test_inject_grids` — custom period/radius grids
-
-Tests require internet access (downloads TESS/Kepler data) and take non-trivial time.
+- `release.sh VERSION --tests` runs `py311-gha` and `py311-local` (every test), then `tools/verify_package.sh` on the package that
+  it is going to publish. After the release, `tools/verify_release.sh VERSION [TIC_ID]` installs the published version from PyPI in a
+  clean container.
+- MAST is a shared service. A `network` test is **skipped, not failed,** when MAST cannot be reached or answers an error (see
+  `tkmatrix/tests/service_errors.py`); a failed assertion or any error of the code still fails.
+- The CI runs the same `py311-gha` and a `package` job on every pull request and push, and the network tests every night
+  (`.github/workflows/tests.yml`, `nightly.yml`). Read the number of tests that ran, not only the colour: before this change the
+  workflow ran every test (26 minutes) and failed twice, on a timeout of MAST and on `test_inject_9_preserve`.
+- The submodule `tkmatrix/ravex` has to be checked out (`git submodule update --init`), or the tests of the radial velocities and the
+  package check fail at import.
 
 ## Execution Recipes
 
@@ -262,3 +272,38 @@ The search weights points by `rv_err`. `SNR` and `SDE` are computed from the squ
 `found` follows the ravex `period+fap` criterion: the peak matches the injected period and its Baluev false alarm probability is below `RV.FAP_THRESHOLD`, 0.01 by default. A value above 1 disables the check. A matching peak above the threshold ends the search for that scenario, because going on would subtract the injected signal. `fap` is the last column of `a_rv_report.csv`, and the last element of the `recover_signal` and `recover_strongest_signal` tuples.
 
 `plot_results` and `plot_diff` draw one cell around each grid value, and use a log axis for grids closer to geometric than arithmetic.
+
+## Pools and threads
+
+`MATRIX` runs its scenarios in `multiprocessing.Pool` (`inject`, `recovery`) and in a `ProcessPoolExecutor` (the radial velocity
+stages, which raise when a worker dies instead of waiting for ever). What the workers run is TLS/BLS searches (numba and
+element-wise numpy) and the fits of the radial velocities (small matrices). **The threads of the BLAS library in the workers were not
+measured here.** In SHERLOCK and dearwatson a pool whose workers decompose matrices of hundreds of columns was 200 times slower with the
+BLAS threads free (every worker starts one per core and they wait for one another), and the fits of two columns lost ~6 %. If a worker of
+tkmatrix ever runs larger linear algebra, give the pool an initializer that limits the BLAS to one thread
+(`threadpoolctl.threadpool_limits(limits=1, user_api="blas")`), and a test that fails for a `Pool` without it; do not guess, measure the
+CPU time against the wall time. `tox.ini` already sets one thread per library for the tests.
+
+## Documentation goes in the same pull request
+
+**Every pull request updates the documentation that its change touches, everywhere it is written, in that same pull request.** Not
+afterwards and not in a follow-up: a change merged with stale documents is a regression of the documents, and the next person or agent
+that reads them acts on what is false (the README told people to run `python3.8`, this file listed `torch` and a version two releases
+old). Performance changes included: a number, a default, a log line, a file or a limitation that changed.
+
+| Surface | What lives there |
+|---|---|
+| `README.md` | what MATRIX is, the command, the by-products |
+| `docs/source/*.rst` (Read the Docs) | installation, the tutorials, the API pages (built from the docstrings) |
+| `docs/TESTING.md` | the types of test, the stages, what a test may do, where the tests live |
+| `docs/AGENTS_USER.md` | the guide for people who use tkmatrix, copied by them as their `AGENTS.md` |
+| `AGENTS.md` (this file) | architecture, environment, tests, release, known issues |
+| `CHANGELOG.md` | every change a user can see, under *Unreleased* |
+| `tkmatrix/properties.yaml`, `examples/` | the comment of every property and the example configurations |
+| `Dockerfile`, `.github/workflows/*` | system requirements, the stages of the CI |
+
+Before you open the pull request: list what your change alters that a reader could rely on; search every surface for it (`grep -rn` the
+property, the file name, the old number); update what you find; run `test_docs_commands.py`; and put a `## Docs` section in the
+description with what you updated, or `Docs: not needed, because ...`. The template of the pull request has it. When a change of
+`lcbuilder`, `foldedleastsquares` or `ravex` alters what tkmatrix does or shows, the pull request that bumps the pin here updates these
+documents. Numbers in documents say where they come from (target, machine, repetitions) and are ratios, not promises in seconds.

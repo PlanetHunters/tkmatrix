@@ -1,0 +1,35 @@
+name: MATRIX nightly
+
+# The tests that the pull request gate leaves out: the network tests (MAST) and the slow ones. They only inform: no merge waits for
+# them. A service that answers an error or nothing is a skip, not a failure (docs/TESTING.md).
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  nightly:
+    name: nightly 3.11 - Ubuntu
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install the system tools that tkmatrix needs
+        run: sudo apt-get update && sudo apt-get install -y gcc gfortran
+      - name: Keep the downloads between nights
+        uses: actions/cache@v4
+        with:
+          path: ~/.lightkurve-cache
+          key: lightkurve-cache-${{ github.run_id }}
+          restore-keys: lightkurve-cache-
+      - name: Install tox
+        run: python -m pip install tox
+      - name: Run the night
+        run: tox -vv -e py311-nightly
+        env:
+          TKMATRIX_TEST_NETWORK_DELAY: "5"
