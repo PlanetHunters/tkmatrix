@@ -9,7 +9,14 @@ from lcbuilder.star.starinfo import StarInfo
 from tkmatrix.tkmatrix_class import MATRIX
 
 
+# Injection and recovery on a real star: the star is downloaded from MAST (measured: with the sockets closed only test_inject_inputs
+# runs). The two that take more than a minute are slow (92 s and 601 s on 2 threads).
+pytestmark = pytest.mark.integration
+
+
 class TestsMatrix(unittest.TestCase):
+    @pytest.mark.network
+    @pytest.mark.slow
     def test_inject_one(self):
         target = "TIC 220513363"
         matrix = MATRIX(target, [1], lcbuilder.constants.SPOC_AUTHOR, ".", exposure_time=120)
@@ -41,6 +48,8 @@ class TestsMatrix(unittest.TestCase):
             if inject_dir is not None:
                 shutil.rmtree(inject_dir, ignore_errors=True)
 
+    @pytest.mark.network
+    @pytest.mark.slow
     def test_inject_9_preserve(self):
         target = "TIC 220513363"
         matrix = MATRIX(target, [1], lcbuilder.constants.SPOC_AUTHOR, ".", True, exposure_time=120)
@@ -54,6 +63,7 @@ class TestsMatrix(unittest.TestCase):
             if inject_dir is not None:
                 shutil.rmtree(inject_dir, ignore_errors=True)
 
+    @pytest.mark.network
     def test_inject_four(self):
         target = "TIC 220513363"
         matrix = MATRIX(target, [1], lcbuilder.constants.SPOC_AUTHOR, ".", exposure_time=120)
@@ -65,6 +75,7 @@ class TestsMatrix(unittest.TestCase):
             if inject_dir is not None:
                 shutil.rmtree(inject_dir, ignore_errors=True)
 
+    @pytest.mark.network
     def test_inject_multiphase(self):
         target = "TIC 220513363"
         matrix = MATRIX(target, [1], lcbuilder.constants.SPOC_AUTHOR, ".", exposure_time=120)
@@ -113,6 +124,7 @@ class TestsMatrix(unittest.TestCase):
         if inject_dir is not None:
             shutil.rmtree(inject_dir, ignore_errors=True)
 
+    @pytest.mark.network
     def test_inject_dir(self):
         inject_dir1 = None
         inject_dir2 = None
@@ -129,6 +141,7 @@ class TestsMatrix(unittest.TestCase):
             if inject_dir2 is not None:
                 shutil.rmtree(inject_dir2, ignore_errors=True)
 
+    @pytest.mark.network
     def test_star_info(self):
         target = "TIC 220513363"
         star_info = StarInfo(target, (0.2, 0.5), 2000, 1.2, None, None, 0.5, 0.1, 0.2, 0.7, 0.15, 0.05, None, None)
@@ -165,6 +178,7 @@ class TestsMatrix(unittest.TestCase):
             if inject_dir is not None:
                 shutil.rmtree(inject_dir, ignore_errors=True)
 
+    @pytest.mark.network
     def test_inject_grids(self):
         target = "TIC 220513363"
         matrix = MATRIX(target, [1], lcbuilder.constants.SPOC_AUTHOR, ".", exposure_time=120)
