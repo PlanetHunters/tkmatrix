@@ -28,7 +28,7 @@ setuptools.setup(
                         'configparser==5.0.1',
                         "corner==2.2.3",
                         "ellc==1.9.0", # Light curve models (Fortran, built with gfortran at install time)
-                        "lcbuilder==0.27.1",
+                        "lcbuilder==0.28.0",
                         "mock==5.2.0",
                         'pyparsing==3.2.3', # Matplotlib dependency
                         "seaborn==0.13.2",

@@ -158,7 +158,7 @@ docker run -it -v $(pwd):/work tkmatrix
 
 | Package | Purpose |
 |---------|---------|
-| `lcbuilder==0.27.1` | Light curve building, object info, star catalogs |
+| `lcbuilder==0.28.0` | Light curve building, object info, star catalogs |
 | `foldedleastsquares` | TLS search engine (comes through `lcbuilder`, which pins it exactly) |
 | `lightkurve==2.5.0` | Mission data download |
 | `batman-package==2.5.3` | Transit modeling |
