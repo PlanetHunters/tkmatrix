@@ -44,7 +44,7 @@ class TestEllcDependency(unittest.TestCase):
                                        exposure_time=120, ab=(0.4, 0.2))
             InjectModel.make_model(inject_model)
             files = os.listdir(inject_dir)
-            self.assertEqual(1, len(files))
+            self.assertEqual(["P003.00_R02.00_T02.00.csv"], files)   # the name says period, radius and epoch
             injected = pd.read_csv(os.path.join(inject_dir, files[0]))
         self.assertEqual(len(time), len(injected))
         in_transit = np.abs(((injected["time"] - 2.0 + 1.5) % 3.0) - 1.5) < 0.02

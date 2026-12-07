@@ -18,6 +18,15 @@ releases on GitHub and PyPI.
 - `tkmatrix/tests/test_docs_commands.py`: the commands and the properties that the documents show must exist.
 - `docs/AGENTS_USER.md`, a guide for people who use tkmatrix with an AI agent, and a pull request template with a `Docs` section.
 
+### Fixed
+
+- The tests no longer count the entries of a directory; they check the names. `test_inject_9_preserve` (`network`, `slow`) asserted that the
+  injection directory had 20 entries and had 19 since `lcbuilder` 0.27.1 stopped one of its plots, so the release gate (`py311-local`) was red and
+  `release.sh --tests` aborted: it was not a defect of `tkmatrix`, which does not promise what `lcbuilder` writes in the same directory. The injection
+  tests (`test_inject_one`, `_four`, `_multiphase`, `_grids`, the two of the star information, `_9_preserve`) read the injected curves from their names
+  (`P005.00_R03.00_T1326.80.csv`) and check which periods, radii and how many epochs were injected; `test_make_model_injects_transit_with_ellc` checks
+  the name of the curve; the radial-velocity test of the kept files compares the names before and after the failure.
+
 ### Changed
 
 - `lcbuilder` 0.28.0 (it was 0.27.1): it no longer lists everything the archives hold for the target unless asked (10 to 35 s per light curve of

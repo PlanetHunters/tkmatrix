@@ -84,8 +84,9 @@ this strategy the pull request workflow ran every test (26 minutes) and a timeou
 - Be deterministic: seeded random numbers, no wall-clock thresholds. Never assert a number of seconds; compare with an alternative
   measured in the same process, or check a property that does not depend on the clock.
 - Ask of another package only what its command promises. A test that counts the files of a directory goes stale when a stage writes
-  one more or one less and nobody notices until a release: `test_inject_9_preserve` asserts that the injection directory has exactly 20
-  files and has 19 (see the open items). Check the files that matter exist.
+  one more or one less and nobody notices until a release: `test_inject_9_preserve` asserted that the injection directory had exactly 20
+  entries and had 19 from `lcbuilder` 0.27.1 on, which kept the release gate red. **Check names, not counts** (2026-12-07: every test of the suite
+  does): `injected_curves` and `assert_injected` in `test_tkmatrix.py` read the periods, radii and epochs of the curves from their names.
 - Not sleep. Waiting between requests to a service is the job of the `network` marker.
 - Say how many cores they use. `MATRIX` uses `cpu_count() - 1` by default, so a test that does not pass `cores` runs on every core of
   the machine, and with several workers at the same time they trample each other.
@@ -101,13 +102,6 @@ this strategy the pull request workflow ran every test (26 minutes) and a timeou
 
 ## Open items
 
-- `test_tkmatrix.py::test_inject_9_preserve` fails with `20 != 19` (the count of the files of the injection directory) in the CI and on
-  the development machine, so the release gate (`py311-local`) is red until it is fixed. The directory has 19 entries: the 9 injected
-  curves (`P003.00_R01.00_T1326.80.csv` ...), `a_tls_report.csv`, `a_tls_report_per_run.csv`, `inj-rec.png`, `matrix.log`, and what
-  `lcbuilder` writes (`lc.csv`, `params_star.csv`, `apertures.yaml`, `flux_diff/`, `periodicity/`, `tpfs/`). The 20 was set in July 2025;
-  the likely cause is the commit `be035d0` (2026-11-27, "lcbuilder 0.27.1: build without plots through its API"), which stops one of the
-  plots of `lcbuilder`. Not verified. The test counts something that is not a promise of `tkmatrix`: check that the 9 curves, the two
-  reports and `inj-rec.png` exist.
 - Pass `cores=` in the tests that build a `MATRIX`, so that they do not take every core of the machine.
 - The tests of the photometric stages need MAST for the star. A stored light curve and star (as a fixture) would let them run in the pull
   request and leave the network ones as the second, nightly check.
