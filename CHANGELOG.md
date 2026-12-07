@@ -20,6 +20,10 @@ releases on GitHub and PyPI.
 
 ### Changed
 
+- `lcbuilder` 0.28.0 (it was 0.27.1): it no longer lists everything the archives hold for the target unless asked (10 to 35 s per light curve of
+  a search, only written to the log) and skips the authors that have no data of the mission. `build_object_info` and `build` take the same
+  arguments as before for what tkmatrix passes; the injection and the recoveries of `tls` and `bls-periodogram` were run on it, with the same
+  report for `bls-periodogram` as with the threads fix alone.
 - Every pool of the package (`Pool` of `inject`, `inject_rv` and `rv.py`, `ProcessPoolExecutor` of `recovery` and `recovery_rv`) starts its
   workers with `tkmatrix.threads.one_thread_per_worker`: the BLAS and OpenMP libraries work with one thread in each worker, so that a
   machine whose BLAS splits an operation over every core on its own (the BLS search on an Ubuntu server, reported by the owner) does not
