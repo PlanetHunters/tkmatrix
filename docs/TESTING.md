@@ -11,7 +11,7 @@ and decide *where* it can run. They are independent: an end-to-end test can be o
 
 | Type (marker) | What it checks | Offline | Example here |
 |---|---|---|---|
-| `unit` (the default) | One function or class with its inputs made by the test. | yes | `test_rv_unit.py`: the injection of a radial velocity signal, the period recovery, the false alarm probability; `test_ellc_dependency.py` |
+| `unit` (the default) | One function or class with its inputs made by the test. | yes | `test_rv_unit.py`: the injection of a radial velocity signal, the period recovery, the false alarm probability; `test_ellc_dependency.py`; `test_threads.py`: every `Pool` and `ProcessPoolExecutor` of the package has the `initializer` that leaves one thread per numerical library in each worker (an AST check, and the real workers asked how many threads they have; with the threads free by default the test fails if the initializer does nothing) |
 | `integration` | Several modules together on small data, through their Python interfaces. | when the data is stored | `test_rv_integration.py` (offline: only the loading of the star is stubbed); `test_tkmatrix.py` (injection and recovery on a real star: needs MAST) |
 | `e2e` | A command launched from its entrypoint and run to the end, checking that the results are consistent. | when the data is stored | `test_rv_e2e.py`: `python -m tkmatrix --properties ...` with an `RV:` block |
 | `smoke` | That what the documents promise exists: every documented command answers `--help` with the documented options, and every property of the guide for users is in `properties.yaml`. | yes | `test_docs_commands.py` |

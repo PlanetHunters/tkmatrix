@@ -20,6 +20,11 @@ releases on GitHub and PyPI.
 
 ### Changed
 
+- Every pool of the package (`Pool` of `inject`, `inject_rv` and `rv.py`, `ProcessPoolExecutor` of `recovery` and `recovery_rv`) starts its
+  workers with `tkmatrix.threads.one_thread_per_worker`: the BLAS and OpenMP libraries work with one thread in each worker, so that a
+  machine whose BLAS splits an operation over every core on its own (the BLS search on an Ubuntu server, reported by the owner) does not
+  run `cores x cores` threads. A test fails for a pool without the initializer. `threadpoolctl>=3.1.0` is now declared in `setup.py`
+  (scikit-learn brought it in already).
 - `release.sh --tests` runs `py311-gha` and `py311-local` (every test) and then `tools/verify_package.sh` on the package that it is
   going to publish.
 - The pull request workflow no longer runs the tests that download from MAST (the whole suite took 26 minutes and a timeout of MAST

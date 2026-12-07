@@ -33,6 +33,7 @@ setuptools.setup(
                         'pyparsing==3.2.3', # Matplotlib dependency
                         "seaborn==0.13.2",
                         'setuptools>=41.0.0',
-                        "sklearn==0.0"
+                        "sklearn==0.0",
+                        "threadpoolctl>=3.1.0"  # one BLAS thread in every worker of a pool (tkmatrix/threads.py)
     ]
 )

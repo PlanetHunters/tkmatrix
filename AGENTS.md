@@ -275,14 +275,19 @@ The search weights points by `rv_err`. `SNR` and `SDE` are computed from the squ
 
 ## Pools and threads
 
-`MATRIX` runs its scenarios in `multiprocessing.Pool` (`inject`, `recovery`) and in a `ProcessPoolExecutor` (the radial velocity
-stages, which raise when a worker dies instead of waiting for ever). What the workers run is TLS/BLS searches (numba and
-element-wise numpy) and the fits of the radial velocities (small matrices). **The threads of the BLAS library in the workers were not
-measured here.** In SHERLOCK and dearwatson a pool whose workers decompose matrices of hundreds of columns was 200 times slower with the
-BLAS threads free (every worker starts one per core and they wait for one another), and the fits of two columns lost ~6 %. If a worker of
-tkmatrix ever runs larger linear algebra, give the pool an initializer that limits the BLAS to one thread
-(`threadpoolctl.threadpool_limits(limits=1, user_api="blas")`), and a test that fails for a `Pool` without it; do not guess, measure the
-CPU time against the wall time. `tox.ini` already sets one thread per library for the tests.
+`MATRIX` runs its scenarios in `multiprocessing.Pool` (`inject`, `inject_rv`, the radial-velocity fits in `rv.py`) and in a
+`ProcessPoolExecutor` (`recovery` with `bls-periodogram` and `recovery_rv`, which raise when a worker dies instead of waiting for
+ever). **Every one of them starts its workers with `tkmatrix.threads.one_thread_per_worker`**: the BLAS and OpenMP libraries that numpy,
+scipy and astropy load work with one thread in each worker, because the pool is the parallelism. A test (`tkmatrix/tests/test_threads.py`)
+fails for a `Pool` or `ProcessPoolExecutor` without an `initializer`, and checks inside real workers that they end with one thread
+per library. A new pool needs the initializer; the one of the recovery also sets the lock of the reports (`MATRIX._start_recovery_worker`).
+
+What was measured (a single sector, 18 000 points, `astropy` 7.0.1 and `numpy` 2.1.1 on Linux under WSL): the BLS search of
+`bls-periodogram` is one thread in this build (a worker on four free cores, with four threads allowed, used as much CPU as wall time),
+and four workers scale 3.7 times. The owner saw the BLS search use every core of an Ubuntu server on its own, presumably BLAS on longer
+light curves (OpenBLAS only splits an operation above a size): that is what the initializer prevents. The `tls` recovery has no
+pool: its scenarios run one after another and the parallelism is the threads of TLS (`use_threads=cores`, 85 % efficient with
+four), so the initializer does not apply to it. `tox.ini` also sets one thread per library for the tests.
 
 ## Documentation goes in the same pull request
 

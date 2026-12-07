@@ -33,6 +33,7 @@ from scipy.ndimage import uniform_filter1d
 from scipy.stats import binned_statistic
 
 from tkmatrix.custom_algorithms.BlsCustomSearchAlgorithm import BlsCustomSearchAlgorithm
+from tkmatrix.threads import one_thread_per_worker
 from tkmatrix.inject_model import InjectModel
 from tkmatrix.inject_rv_model import InjectRvModel
 from tkmatrix.rv import DEFAULT_FAP_THRESHOLD, RvFitter
@@ -426,7 +427,7 @@ class MATRIX:
                     mplanet = np.around(mplanet, decimals=2) * u.M_earth
                     inject_models.append(InjectRvModel(inject_dir, time, rv, rv_err, self.search_input.rstar, self.search_input.mstar, t0,
                                                        period, mplanet))
-        with Pool(processes=self.search_input.cores) as pool:
+        with Pool(processes=self.search_input.cores, initializer=one_thread_per_worker) as pool:
             pool.map(InjectRvModel.make_model, inject_models)
         return inject_dir, period_grid, mass_grid
 
@@ -512,7 +513,7 @@ class MATRIX:
                     # the same arrays for every scenario: make_model writes a new flux and does not modify them
                     inject_models.append(InjectModel(inject_dir, time, flux0, flux_err, self.search_input.rstar, self.search_input.mstar, t0,
                                                      period, rplanet, self.search_input.exposure_time, self.search_input.ab))
-        with Pool(processes=self.search_input.cores) as pool:
+        with Pool(processes=self.search_input.cores, initializer=one_thread_per_worker) as pool:
             pool.map(InjectModel.make_model, inject_models)
         return inject_dir, period_grid, radius_grid
 
@@ -695,7 +696,7 @@ class MATRIX:
         last_save = monotonic()
         # Unlike a Pool, this executor raises if a worker dies. Results are saved as they come, to survive interruptions.
         try:
-            with ProcessPoolExecutor(max_workers=self.search_input.cores) as executor:
+            with ProcessPoolExecutor(max_workers=self.search_input.cores, initializer=one_thread_per_worker) as executor:
                 for (file, *_), (report, failure) in zip(scenarios, executor.map(MATRIX.recover_rv_scenario, scenarios)):
                     if failure is None:
                         reports.append(report)
@@ -848,7 +849,7 @@ class MATRIX:
             failed = []
             try:
                 with ProcessPoolExecutor(max_workers=self.search_input.cores, mp_context=context,
-                                         initializer=MATRIX._set_report_lock, initargs=(lock,)) as executor:
+                                         initializer=MATRIX._start_recovery_worker, initargs=(lock,)) as executor:
                     for batch in batches:
                         try:
                             failed_batch = [s for s, ok in zip(batch, executor.map(MATRIX.recover_period, batch))
@@ -943,6 +944,12 @@ class MATRIX:
     def _set_report_lock(lock):
         """Pool initializer: the lock of the shared reports, inherited by the worker when it is forked."""
         MATRIX._report_lock = lock
+
+    @staticmethod
+    def _start_recovery_worker(lock):
+        """Initializer of the recovery workers: one thread for the numerical libraries, and the lock of the shared reports."""
+        one_thread_per_worker()
+        MATRIX._set_report_lock(lock)
 
     @staticmethod
     def recover_period(search_input: SearchInput, lock=None):

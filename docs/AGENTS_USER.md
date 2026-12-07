@@ -67,7 +67,7 @@ The file is YAML; the reference with every property and its comment is
 | `SIGNAL_SELECTION_MODE` | `period-epoch` or `period`: what has to match the injection. |
 | `PERIOD_MATCH_TOLERANCE` | Relative period difference that counts as a match. |
 | `OVERSAMPLING` | Density of the period grid of the search; higher is slower. |
-| `CPUS` | Processes to use. |
+| `CPUS` | Processes to use. Each process works with one thread per numerical library (BLAS and OpenMP), so `CPUS` is the number of cores used, whatever the machine does by default. With the `tls` method the scenarios run one after another and `CPUS` is the number of threads of TLS instead. |
 | `DETREND_METHOD` | Detrending applied before the search; `biweight` by default. |
 | `DETREND_WS` | Window of the detrend in days; larger than the curve to detrend nothing. |
 
