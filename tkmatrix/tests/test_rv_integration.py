@@ -290,10 +290,13 @@ def test_when_all_scenarios_fail_the_cause_is_raised_and_the_files_are_kept(matr
     rv_file = str(tmp_path / "rv.csv")
     write_rv_file(rv_file)
     inject_dir, _, _ = inject(matrix, rv_file)
+    injected = sorted(name for name in os.listdir(inject_dir) if name.startswith("RV_P"))
+    assert injected                                  # the injection wrote its curves
     with mock.patch("tkmatrix.rv.RvFitter.recover_signal", side_effect=ValueError("engine failure")):
         with pytest.raises(RuntimeError, match="engine failure"):
             matrix.recovery_rv(inject_dir, None, 5, 3, 12, 1)
-    assert len([name for name in os.listdir(inject_dir) if name.startswith("RV_P")]) == 8
+    # the files are kept: the same ones, by name, after the failure
+    assert sorted(name for name in os.listdir(inject_dir) if name.startswith("RV_P")) == injected
 
 
 def test_partial_failures_are_logged_and_keep_the_other_rows(matrix, tmp_path, caplog):

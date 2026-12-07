@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import unittest
 import numpy as np
@@ -14,6 +15,30 @@ from tkmatrix.tkmatrix_class import MATRIX
 pytestmark = pytest.mark.integration
 
 
+CURVE = re.compile(r"P(\d+\.\d+)_R(\d+\.\d+)_T(\d+\.\d+)\.csv")
+
+
+def injected_curves(inject_dir):
+    """
+    The curves that an injection wrote, as {(period, radius): [epochs]}, read from their names. What is checked is which scenarios were
+    injected, not how many entries the directory has: lcbuilder writes its own files in it, and how many has changed between its versions.
+    """
+    curves = {}
+    for name in os.listdir(inject_dir):
+        match = CURVE.fullmatch(name)
+        if match:
+            curves.setdefault((float(match[1]), float(match[2])), []).append(float(match[3]))
+    return curves
+
+
+def assert_injected(test, inject_dir, periods, radii, phases):
+    """The directory has the curves of exactly these periods and radii, with this number of different epochs each."""
+    curves = injected_curves(inject_dir)
+    test.assertEqual({(float(period), float(radius)) for period in periods for radius in radii}, set(curves))
+    for scenario, epochs in curves.items():
+        test.assertEqual(phases, len(set(epochs)), scenario)
+
+
 class TestsMatrix(unittest.TestCase):
     @pytest.mark.network
     @pytest.mark.slow
@@ -23,7 +48,7 @@ class TestsMatrix(unittest.TestCase):
         inject_dir = None
         try:
             inject_dir, period_grid, radius_grid = matrix.inject(1, 5, 5, 3, 3, 3, 3)
-            self.assertEqual(8, len(os.listdir(inject_dir)))
+            assert_injected(self, inject_dir, [5.0], [3.0], 1)         # a grid of 3 equal periods and radii is one scenario
             self.assertEqual([1], matrix.search_input.sectors)
             self.assertAlmostEqual(0.47, matrix.search_input.star_info.mass, 2)
             self.assertAlmostEqual(0.44, matrix.search_input.star_info.mass_min, 2)
@@ -58,7 +83,12 @@ class TestsMatrix(unittest.TestCase):
             inject_dir, period_grid, radius_grid = matrix.inject(1, 3, 5, 3, 1, 3, 3)
             matrix.recovery(inject_dir, 5, detrend_ws=0, oversampling=0.1)
             matrix.plot_results(target, inject_dir)
-            self.assertEqual(20, len(os.listdir(inject_dir)))
+            # What tkmatrix promises with preserve=True: the 9 injected curves (3 periods x 1 phase x 3 radii), the two reports, the
+            # plot and the log. The number of entries is not a promise: what lcbuilder writes in the same directory changes with it
+            # (20 entries until lcbuilder 0.27.1 stopped one of its plots, 19 since).
+            assert_injected(self, inject_dir, [3.0, 4.0, 5.0], [1.0, 2.0, 3.0], 1)
+            files = set(os.listdir(inject_dir))
+            self.assertTrue({"a_tls_report.csv", "a_tls_report_per_run.csv", "inj-rec.png", "matrix.log"}.issubset(files))
         finally:
             if inject_dir is not None:
                 shutil.rmtree(inject_dir, ignore_errors=True)
@@ -70,7 +100,7 @@ class TestsMatrix(unittest.TestCase):
         inject_dir = None
         try:
             inject_dir, period_grid, radius_grid = matrix.inject(1, 5, 5.1, 2, 3, 3.1, 2)
-            self.assertEqual(11, len(os.listdir(inject_dir)))
+            assert_injected(self, inject_dir, [5.0, 5.1], [3.0, 3.1], 1)
         finally:
             if inject_dir is not None:
                 shutil.rmtree(inject_dir, ignore_errors=True)
@@ -82,7 +112,7 @@ class TestsMatrix(unittest.TestCase):
         inject_dir = None
         try:
             inject_dir, period_grid, radius_grid = matrix.inject(2, 5, 5, 1, 3, 3, 1)
-            self.assertEqual(9, len(os.listdir(inject_dir)))
+            assert_injected(self, inject_dir, [5.0], [3.0], 2)
         finally:
             if inject_dir is not None:
                 shutil.rmtree(inject_dir, ignore_errors=True)
@@ -149,7 +179,7 @@ class TestsMatrix(unittest.TestCase):
         inject_dir = None
         try:
             inject_dir, period_grid, radius_grid = matrix.inject(1, 5, 5, 1, 3, 3, 1)
-            self.assertEqual(8, len(os.listdir(inject_dir)))
+            assert_injected(self, inject_dir, [5.0], [3.0], 1)
             self.assertEqual((0.2, 0.5), matrix.search_input.star_info.ld_coefficients)
             self.assertEqual(2000, matrix.search_input.star_info.teff)
             self.assertAlmostEqual(0.7, matrix.search_input.star_info.mass)
@@ -165,7 +195,7 @@ class TestsMatrix(unittest.TestCase):
         inject_dir = None
         try:
             inject_dir, period_grid, radius_grid = matrix.inject(1, 5, 5, 1, 3, 3, 1)
-            self.assertEqual(8, len(os.listdir(inject_dir)))
+            assert_injected(self, inject_dir, [5.0], [3.0], 1)
             self.assertEqual((0.1258, 0.235), matrix.search_input.star_info.ld_coefficients)
             self.assertEqual(31000.0, matrix.search_input.star_info.teff)
             self.assertAlmostEqual(0.47, matrix.search_input.star_info.mass)
@@ -188,7 +218,7 @@ class TestsMatrix(unittest.TestCase):
         try:
             inject_dir, period_grid, radius_grid = matrix.inject(1, 5, 5.1, 2, 3, 3.1, 2, period_grid=period_grid_expected,
                                                                  radius_grid=radius_grid_expected)
-            self.assertEqual(27, len(os.listdir(inject_dir)))
+            assert_injected(self, inject_dir, period_grid_expected, radius_grid_expected, 1)
             np.testing.assert_array_equal(period_grid, period_grid_expected)
             np.testing.assert_array_equal(radius_grid, radius_grid_expected)
         finally:
