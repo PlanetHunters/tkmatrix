@@ -5,6 +5,8 @@ from astropy import units as u
 import numpy
 from scipy.optimize import minimize_scalar
 
+from tkmatrix.threads import one_thread_per_worker
+
 try:
     from tkmatrix.ravex.src.ravex.core import MultiPlanetSystem
 except ModuleNotFoundError as error:
@@ -378,7 +380,7 @@ class RvFitter:
         inputs = []
         for period in period_grid:
             inputs.append(RecoverPeriodInput(time, rv_data, rv_err, period))
-        with Pool(processes=cpus) as pool:
+        with Pool(processes=cpus, initializer=one_thread_per_worker) as pool:
             recovered_outputs = pool.map(RvFitter.recover_period, inputs)
         period_grid = []
         for output in recovered_outputs:
