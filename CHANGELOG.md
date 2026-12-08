@@ -7,6 +7,8 @@ releases on GitHub and PyPI.
 
 ### Added
 
+- `lcbuilder` 0.28.2, which brings `foldedleastsquares` 1.1.15: the same search results, with the work after the period
+  search (final epoch fit, pink noise, data cleaning) much faster, which is most of a GPU search.
 - `SEARCH_ENGINE: 'gpu'` (`search_engine='gpu'`) runs the TLS recovery on the GPU with `gputls` 2.2.7: the GPU scans the
   periods and `foldedleastsquares` refits the best one and computes its statistics. It needs CuPy, installed by hand. Until
   now the option was accepted and silently ignored: the search ran on the CPU. `gpu_approximate` and other values, which

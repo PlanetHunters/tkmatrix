@@ -28,7 +28,7 @@ ellc==1.9.0
 emcee==3.1.6
 everest-pipeline==2.0.12
 fbpca==1.0
-foldedleastsquares==1.1.14
+foldedleastsquares==1.1.15
 fonttools==4.69.1
 frozenlist==1.8.0
 fsspec==2026.9.0
@@ -48,7 +48,7 @@ keyring==25.7.0
 kiwisolver==1.5.1
 lazy-importer==0.1.0
 gputls==2.2.7
-lcbuilder==0.28.0
+lcbuilder==0.28.2
 lightkurve==2.5.0
 llvmlite==0.44.0
 MarkupSafe==3.0.4
