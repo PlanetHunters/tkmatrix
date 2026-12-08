@@ -24,6 +24,7 @@ from lcbuilder.star.HabitabilityCalculator import HabitabilityCalculator
 from lcbuilder.star.starinfo import StarInfo
 from matplotlib.ticker import FormatStrFormatter, NullLocator
 from foldedleastsquares import transitleastsquares
+from tkmatrix.gtls_search import check_search_engine, gpu_power
 from foldedleastsquares import transit_mask, cleaned_array
 import astropy.units as u
 import os
@@ -191,6 +192,7 @@ class MATRIX:
         assert sectors is not None and (sectors == 'all' or isinstance(sectors, list))
         assert exposure_time is not None and isinstance(exposure_time, (int, float))
         assert initial_transit_mask is None or isinstance(initial_transit_mask, list)
+        check_search_engine(search_engine)
         self.search_input = SearchInput(target, sectors, author, dir, star_info, file, initial_transit_mask, preserve, exposure_time, initial_mask,
                                         eleanor_corr_flux,  outliers_sigma, high_rms_enabled, high_rms_threshold, high_rms_bin_hours, smooth_enabled,
                                         auto_detrend_enabled, auto_detrend_method, auto_detrend_ratio, auto_detrend_period, cache_dir,
@@ -1456,7 +1458,7 @@ class MATRIX:
         signal_selection_mode : str
             Mode for matching detected signals (``'period-epoch'`` or ``'period'``).
         search_engine : str
-            Search backend (``'cpu'``, ``'gpu'``, or ``'gpu_approximate'``).
+            Search backend (``'cpu'`` or ``'gpu'``).
         period_match_tolerance : float, optional
             Fractional tolerance for period matching. Default 0.01.
         epoch_match_tolerance : float, optional
@@ -1498,25 +1500,24 @@ class MATRIX:
         periods = []
         t0s = []
         while snr >= min_snr and not found_signal and (run_limit > 0 and run < run_limit):
-            model = transitleastsquares(time, flux)
-            # R_starx = rstar / u.R_sun
-            results = model.power(u=ab,
-                                  R_star=rstar,  # rstar/u.R_sun,
-                                  R_star_min=rstar_min,  # rstar_min/u.R_sun,
-                                  R_star_max=rstar_max,  # rstar_max/u.R_sun,
-                                  M_star=mass,  # mstar/u.M_sun,
-                                  M_star_min=mstar_min,  # mstar_min/u.M_sun,
-                                  M_star_max=mstar_max,  # mstar_max/u.M_sun,
-                                  period_min=min_period,
-                                  period_max=max_period,
-                                  n_transits_min=transits_min_count,
-                                  show_progress_bar=False,
-                                  use_threads=cores,
-                                  transit_template=transit_template,
-                                  period_grid=tls_period_grid,
-                                  use_gpu=search_engine == 'gpu' or search_engine == 'gpu_approximate',
-                                  gpu_approximate=search_engine == 'gpu_approximate'
-                                  )
+            power_args = dict(u=ab,
+                              R_star=rstar,  # rstar/u.R_sun,
+                              R_star_min=rstar_min,  # rstar_min/u.R_sun,
+                              R_star_max=rstar_max,  # rstar_max/u.R_sun,
+                              M_star=mass,  # mstar/u.M_sun,
+                              M_star_min=mstar_min,  # mstar_min/u.M_sun,
+                              M_star_max=mstar_max,  # mstar_max/u.M_sun,
+                              period_min=min_period,
+                              period_max=max_period,
+                              n_transits_min=transits_min_count,
+                              show_progress_bar=False,
+                              use_threads=cores,
+                              transit_template=transit_template,
+                              period_grid=tls_period_grid)
+            if search_engine == 'gpu':
+                results = gpu_power(time, flux, **power_args)
+            else:
+                results = transitleastsquares(time, flux).power(**power_args)
             snr = results.snr
             if results.snr >= min_snr:
                 intransit_result = transit_mask(time, results.period, 2 * results.duration, results.T0)

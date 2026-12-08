@@ -7,6 +7,12 @@ releases on GitHub and PyPI.
 
 ### Added
 
+- `lcbuilder` 0.28.2, which brings `foldedleastsquares` 1.1.15: the same search results, with the work after the period
+  search (final epoch fit, pink noise, data cleaning) much faster, which is most of a GPU search.
+- `SEARCH_ENGINE: 'gpu'` (`search_engine='gpu'`) runs the TLS recovery on the GPU with `gputls` 2.2.7: the GPU scans the
+  periods and `foldedleastsquares` refits the best one and computes its statistics. It needs CuPy, installed by hand. Until
+  now the option was accepted and silently ignored: the search ran on the CPU. `gpu_approximate` and other values, which
+  were ignored too, are now refused.
 - The tests have a strategy (`docs/TESTING.md`): every test has a type (`unit` by default, `integration`, `e2e`, `smoke`,
   `regression`, `perf`) and may have conditions (`network`, `slow`), declared in `pytest.ini` and added by `conftest.py`.
   A `network` test is skipped, not failed, when MAST cannot be reached or answers an error (`tkmatrix/tests/service_errors.py`).

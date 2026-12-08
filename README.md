@@ -25,6 +25,9 @@ light curve of the star, internet access to MAST. `pip install tkmatrix`, or clo
 velocity engine, `tkmatrix/ravex`, is a submodule). If your agent is going to run it, give it
 [docs/AGENTS_USER.md](docs/AGENTS_USER.md).
 
+The TLS recovery can run on an NVIDIA GPU (`SEARCH_ENGINE: 'gpu'`); install the CuPy build of your CUDA version first,
+e.g. `pip install cupy-cuda13x`.
+
 For the complete set of properties available for use please look at the root 
 [properties.yaml](https://github.com/PlanetHunters/tkmatrix/tree/master/tkmatrix/properties.yaml)
 

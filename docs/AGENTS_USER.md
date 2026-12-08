@@ -9,6 +9,10 @@ a transit search (TLS, BLS ...) and tells which scenarios are recovered. The res
 
 ## Install
 
+- GPU recovery (optional): with an NVIDIA GPU, install the CuPy build of your CUDA version (e.g.
+  `pip install cupy-cuda13x`) and set `SEARCH_ENGINE: 'gpu'` (or `search_engine='gpu'`). Only the TLS recovery uses it,
+  not `bls-periodogram`. In tkmatrix 0.16.1 and earlier the option was ignored and the search ran on the CPU.
+
 - Python 3.11 or newer, `gcc` and `gfortran` (`ellc`, the eclipsing binary model, is built from source at install time), and
   internet for the data of the star (MAST through `lcbuilder`).
 - `pip install tkmatrix`. Do **not** `pip install ravex`: tkmatrix carries its own copy (the radial velocity engine) and the
