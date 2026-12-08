@@ -98,3 +98,10 @@ pipeline for the supported *Python* versions:
 In case you want to test the entire *MATRIX* functionality we encourage you to
 run some (or all) the `manual examples <https://github.com/PlanetHunters/tkmatrix/tree/master/examples>`_.
 If so, please read the instructions provided there to execute them.
+
+-----------------------
+GPU recovery (optional)
+-----------------------
+
+The TLS recovery can run on an NVIDIA GPU with ``SEARCH_ENGINE: 'gpu'``. ``tkmatrix`` installs ``gputls`` but not CuPy:
+install the build that matches your CUDA version, for example ``python3 -m pip install cupy-cuda13x``.

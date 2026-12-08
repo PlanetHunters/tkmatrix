@@ -159,6 +159,7 @@ docker run -it -v $(pwd):/work tkmatrix
 | Package | Purpose |
 |---------|---------|
 | `lcbuilder==0.28.0` | Light curve building, object info, star catalogs |
+| `gputls` | GPU period scan of the recovery (`tkmatrix/gtls_search.py`); CuPy is not a dependency |
 | `foldedleastsquares` | TLS search engine (comes through `lcbuilder`, which pins it exactly) |
 | `lightkurve==2.5.0` | Mission data download |
 | `batman-package==2.5.3` | Transit modeling |

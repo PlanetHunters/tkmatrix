@@ -32,7 +32,7 @@ RADIUS_GRID_GEOM: 'lin'
 # The minimum period to be searched during the recovery
 MIN_PERIOD_SEARCH: 0.5
 MAX_PERIOD_SEARCH: 25
-# Choose search engine: cpu|gpu|gpu_approximate
+# Engine of the TLS recovery: cpu|gpu. gpu needs an NVIDIA GPU and CuPy, which tkmatrix does not install
 SEARCH_ENGINE: 'cpu'
 # The exposure time of the curve to be retrieved from Lightkurve [60|120|600|1800|fast|short|long]
 EXPOSURE_TIME:

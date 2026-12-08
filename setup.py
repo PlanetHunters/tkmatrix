@@ -28,6 +28,7 @@ setuptools.setup(
                         'configparser==5.0.1',
                         "corner==2.2.3",
                         "ellc==1.9.0", # Light curve models (Fortran, built with gfortran at install time)
+                        "gputls==2.2.7", # GPU TLS recovery (SEARCH_ENGINE: gpu); CuPy is CUDA-specific and optional
                         "lcbuilder==0.28.0",
                         "mock==5.2.0",
                         'pyparsing==3.2.3', # Matplotlib dependency
