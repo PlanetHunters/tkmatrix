@@ -46,7 +46,7 @@ DETREND_METHOD: "biweight"
 DETREND_WS: 0
 # Number of CPU processes to be used
 CPUS:
-# Fit method to be used. [tls|bls|grazing|bls-periodogram]
+# Fit method to be used. [tls|bls|bls-periodogram]
 FIT_METHOD: 'tls'
 # The number of TLS search trials to be run for each period & radius & epoch before considering as not recovered.
 RUN_LIMIT: 2
