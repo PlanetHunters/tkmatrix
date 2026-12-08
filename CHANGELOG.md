@@ -5,6 +5,12 @@ releases on GitHub and PyPI.
 
 ## Unreleased
 
+### Fixed
+
+- The user guide and `properties.yaml` offered `FIT_METHOD: grazing`, which the recovery refuses.
+- `docs/AGENTS_USER.md` says how to use `MATRIX` from Python, what to do when something goes wrong and how to cite, and has
+  the GPU recovery in its own section.
+
 ### Added
 
 - `lcbuilder` 0.28.2, which brings `foldedleastsquares` 1.1.15: the same search results, with the work after the period
