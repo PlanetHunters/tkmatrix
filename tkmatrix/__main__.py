@@ -127,6 +127,9 @@ if __name__ == '__main__':
     ap.add_argument('--properties', help="Configuration file", required=True)
     ap.add_argument('--preserve', help="Preserve the inject file. By default they should be removed and only kept if the flag is enabled.",
                     action="store_true", required=False)
+    ap.add_argument('--resume', help="Continue an interrupted run in its injection directory (the last *_ir_N of --dir "
+                                      "with an a_tls_report.csv): the scenarios already in the report are not searched "
+                                      "again.", action="store_true", required=False)
     args = ap.parse_args()
     resources_dir = path.join(path.dirname(__file__))
     file_dir = resources_dir + "/" + 'properties.yaml' if resources_dir != "" and resources_dir is not None \
@@ -181,6 +184,9 @@ if __name__ == '__main__':
         print("You either need to define a photometry or a RV injection and recovery scenario.")
         exit(1)
     inject_dir = None
+    if args.resume:
+        inject_dir = MATRIX.resumable_inject_dir(args.dir)
+        print("Resuming in " + str(inject_dir) if inject_dir else "Nothing to resume: a new run starts")
     planets_df = MATRIX.transit_mask_to_df(initial_transit_mask)
     if rv is not None and rv['FILE'] is not None:
         rv_min_period_search = rv.get('MIN_PERIOD_SEARCH')
@@ -209,7 +215,10 @@ if __name__ == '__main__':
                            min_period_search=rv_min_period_search, period_match_tolerance=rv_period_match_tolerance,
                            fap_threshold=rv_fap_threshold)
             ir.plot_results(target, inject_dir, is_rv=True, planets_df=planets_df)
-    if matrix_user_properties["PHASES"] is not None:
+    if matrix_user_properties["PHASES"] is not None and args.resume and inject_dir is not None \
+            and ir.restore_state(inject_dir):
+        print("Injection already complete: star and limb darkening restored from params_star.csv, no new injection")
+    elif matrix_user_properties["PHASES"] is not None:
         inject_dir, period_grid, radius_grid = ir.inject(matrix_user_properties["PHASES"],
                                matrix_user_properties["MIN_PERIOD"], matrix_user_properties["MAX_PERIOD"],
                                matrix_user_properties["STEPS_PERIOD"],
@@ -221,6 +230,7 @@ if __name__ == '__main__':
                                radius_grid_geom=matrix_user_properties["RADIUS_GRID_GEOM"],
                                inject_dir=inject_dir,
                                                          system_inclination=system_inclination)
+    if matrix_user_properties["PHASES"] is not None:
         ir.recovery(inject_dir, matrix_user_properties["SNR_THRESHOLD"],
                     matrix_user_properties["DETREND_METHOD"],
                     matrix_user_properties["DETREND_WS"], matrix_user_properties["FIT_METHOD"],
@@ -228,6 +238,6 @@ if __name__ == '__main__':
                     custom_search, matrix_user_properties["MIN_PERIOD_SEARCH"], matrix_user_properties["MAX_PERIOD_SEARCH"], matrix_user_properties["OVERSAMPLING"],
                     matrix_user_properties["SIGNAL_SELECTION_MODE"],
                     use_search_cache=matrix_user_properties["USE_SEARCH_CACHE"], period_match_tolerance=period_match_tolerance,
-                     epoch_match_tolerance=epoch_match_tolerance)
+                     epoch_match_tolerance=epoch_match_tolerance, resume=args.resume)
         ir.plot_results(target, inject_dir, planets_df=planets_df)
     print("Execution time: " + str(datetime.datetime.now() - start_time))

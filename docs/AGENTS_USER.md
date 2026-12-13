@@ -29,11 +29,16 @@ With an NVIDIA GPU, install the CuPy build of your CUDA version (e.g. `pip insta
 ## The command
 
 ```bash
-python -m tkmatrix --properties my-properties.yaml [--dir WORKING_DIRECTORY] [--preserve]
+python -m tkmatrix --properties my-properties.yaml [--dir WORKING_DIRECTORY] [--preserve] [--resume]
 ```
 
 - `--properties` (required): the YAML file. `--dir`: where the results are written (the current directory by default).
   `--preserve`: keep the injected curves, which are removed otherwise.
+  `--resume`: continue an interrupted photometric run (the computer was switched off, the process was killed) in its own
+  directory, the last `*_ir_<n>` of `--dir` with an `a_tls_report.csv`. The scenarios already in the report are not searched
+  again and the injection is not repeated (the star comes back from `params_star.csv`), so it needs neither MAST nor the
+  time already spent. Run it with the same properties as the interrupted run; without a run to continue it starts a new one.
+  In Python: `MATRIX.resumable_inject_dir(dir)`, `matrix.restore_state(inject_dir)` and `matrix.recovery(..., resume=True)`.
 - `python -m tkmatrix --help` answers without doing any work.
 
 ## What to do and not to do

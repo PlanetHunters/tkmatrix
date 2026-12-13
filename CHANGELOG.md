@@ -5,6 +5,16 @@ releases on GitHub and PyPI.
 
 ## Unreleased
 
+### Added
+
+- `--resume` (`MATRIX.recovery(..., resume=True)`): an interrupted photometric run is continued where it stopped instead of
+  starting again. The reports were already written scenario by scenario; now the run reopens its directory (the last
+  `*_ir_<n>` with an `a_tls_report.csv`, `MATRIX.resumable_inject_dir`), keeps the reports, skips the scenarios already in
+  them and does not inject again: the star parameters and the limb darkening come back from `lcbuilder`'s `params_star.csv`
+  (`MATRIX.restore_state`), so resuming needs no MAST query. A recovery cut after part of its scenarios and resumed gives the
+  same report as an uninterrupted one (`tkmatrix/tests/test_resume.py`); the found durations may differ in the last digit,
+  because the stellar limits are rebuilt from the errors written in `params_star.csv`.
+
 ### Fixed
 
 - The user guide and `properties.yaml` offered `FIT_METHOD: grazing`, which the recovery refuses.
