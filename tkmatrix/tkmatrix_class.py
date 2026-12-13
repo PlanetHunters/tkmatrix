@@ -308,6 +308,46 @@ class MATRIX:
         return lc_build, object_info
 
     @staticmethod
+    def resumable_inject_dir(dir):
+        """The injection directory of an interrupted run in ``dir``: the last ``*_ir_<n>`` with an
+        ``a_tls_report.csv`` (written as soon as the recovery starts), or None. Logging goes on in it."""
+        candidates = []
+        for name in os.listdir(dir):
+            match = re.fullmatch(r".+_ir_([0-9]+)", name)
+            if match and os.path.exists(os.path.join(dir, name, "a_tls_report.csv")):
+                candidates.append((int(match[1]), os.path.join(dir, name) + "/"))
+        if not candidates:
+            return None
+        inject_dir = max(candidates)[1]
+        MATRIX.setup_logging(inject_dir)
+        return inject_dir
+
+    def restore_state(self, inject_dir):
+        """Resume without injecting again: when the recovery had started (a_tls_report.csv exists, so every injected
+        file was written) and lcbuilder's params_star.csv is there, take the star parameters and the limb darkening
+        from it, as retrieve_object_data would (no MAST query, no files rewritten). False if something is missing."""
+        star_file = os.path.join(inject_dir, "params_star.csv")
+        if not (os.path.exists(star_file) and os.path.exists(os.path.join(inject_dir, "a_tls_report.csv"))):
+            return False
+        row = pd.read_csv(star_file).iloc[0]
+        val = lambda key: None if key not in row or pd.isna(row[key]) else float(row[key])
+        if val("ld_a") is None or val("ld_b") is None or val("R_star") is None or val("M_star") is None:
+            return False
+        # StarInfo takes the errors and computes the limits itself (radius_min = radius - error): pass the errors
+        star_info = StarInfo(row["obj_id"], (val("ld_a"), val("ld_b")), val("Teff_star"), val("lum"),
+                             val("logg"), val("logg_err"), val("R_star"), val("R_star_lerr"), val("R_star_uerr"),
+                             val("M_star"), val("M_star_lerr"), val("M_star_uerr"), val("ra"), val("dec"))
+        self.search_input.star_info = star_info
+        self.search_input.ab = star_info.ld_coefficients
+        self.search_input.rstar = star_info.radius * u.R_sun
+        self.search_input.mstar = star_info.mass * u.M_sun
+        self.search_input.mstar_min = star_info.mass_min * u.M_sun
+        self.search_input.mstar_max = star_info.mass_max * u.M_sun
+        self.search_input.rstar_min = star_info.radius_min * u.R_sun
+        self.search_input.rstar_max = star_info.radius_max * u.R_sun
+        return True
+
+    @staticmethod
     def build_inject_dir(dir, object_info):
         """Create a unique injection directory under the working directory.
 
@@ -775,7 +815,7 @@ class MATRIX:
     def recovery(self, inject_dir, snr_threshold=5, detrend_method=DETREND_BIWEIGHT, detrend_ws=0,
                  transit_template='tls', run_limit=5, custom_search_algorithm=None, min_period_search=0.5, max_period_search=25,
                  oversampling=3, signal_selection_mode='period-epoch', use_search_cache=False, period_match_tolerance=0.01,
-                 epoch_match_tolerance=0.01):
+                 epoch_match_tolerance=0.01, resume=False):
         """
         Given the injection dir, it will iterate over all the csvs matching light curves and try the recovery of their
         transit parameters (period and epoch).
@@ -818,13 +858,26 @@ class MATRIX:
                                            'found', 'snr', 'sde', 'run'])
         run_reports_df = pd.DataFrame(columns=['period', 'radius', 'epoch', 'duration_found', 'period_found', 'epoch_found',
                                            'found', 'snr', 'sde', 'run'])
+        # resume: keep the reports of an interrupted run and skip the scenarios already in them
+        done = set()
+        if resume and os.path.exists(inject_dir + '/a_tls_report.csv'):
+            previous = pd.read_csv(inject_dir + '/a_tls_report.csv')
+            if len(previous) > 0:
+                reports_df = previous
+                run_reports_df = pd.read_csv(inject_dir + '/a_tls_report_per_run.csv')
+                done = {(round(float(p), 6), round(float(r), 6), round(float(e), 6))
+                        for p, r, e in zip(previous['period'], previous['radius'], previous['epoch'])}
+            print(f"Resuming: {len(done)} scenarios already in the report are not searched again")
         if transit_template == 'bls-periodogram':
             search_inputs: list = []
-            reports_df.to_csv(inject_dir + '/a_tls_report.csv', index=False)
-            run_reports_df.to_csv(inject_dir + '/a_tls_report_per_run.csv', index=False)
+            if len(done) == 0:
+                reports_df.to_csv(inject_dir + '/a_tls_report.csv', index=False)
+                run_reports_df.to_csv(inject_dir + '/a_tls_report_per_run.csv', index=False)
             for file in sorted(os.listdir(inject_dir)):
                 file_name_matches = re.search("P([0-9]+\\.*[0-9]*)+_R([0-9]+\\.*[0-9]*)_T([0-9]+\\.*[0-9]*)\\.csv", file)
-                if file_name_matches is not None:
+                if file_name_matches is not None and (round(float(file_name_matches[1]), 6),
+                                                      round(float(file_name_matches[2]), 6),
+                                                      round(float(file_name_matches[3]), 6)) not in done:
                     search_input = copy.deepcopy(self.search_input)
                     search_input.period = float(file_name_matches[1])
                     search_input.r_planet = float(file_name_matches[2])
@@ -877,7 +930,9 @@ class MATRIX:
             search_input = self.search_input
             for file in sorted(os.listdir(inject_dir)):
                 file_name_matches = re.search("P([0-9]+\\.*[0-9]*)+_R([0-9]+\\.*[0-9]*)_T([0-9]+\\.*[0-9]*)\\.csv", file)
-                if file_name_matches is not None:
+                if file_name_matches is not None and (round(float(file_name_matches[1]), 6),
+                                                      round(float(file_name_matches[2]), 6),
+                                                      round(float(file_name_matches[3]), 6)) not in done:
                     try:
                         period = float(file_name_matches[1])
                         r_planet = float(file_name_matches[2])
