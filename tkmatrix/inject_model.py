@@ -13,7 +13,8 @@ class InjectModel:
     """
     Class used to create a synthetic light curve.
     """
-    def __init__(self, inject_dir, time, flux, flux_err, rstar, mstar, t0, period, rplanet, exposure_time, ab):
+    def __init__(self, inject_dir, time, flux, flux_err, rstar, mstar, t0, period, rplanet, exposure_time, ab,
+                 dilution_factor=1.0):
         """Initialise an injection model for a synthetic light curve.
 
         Parameters
@@ -40,7 +41,15 @@ class InjectModel:
             Exposure time of the observations.
         ab : tuple
             Quadratic limb darkening coefficients.
+        dilution_factor : float, optional
+            Fraction of the flux in the photometric aperture that comes from the target star, in (0, 1]. ``1`` (the
+            default) injects the undiluted transit. Smaller values dilute it as light from other stars in the aperture
+            would: the injected depth is multiplied by ``dilution_factor``. It is passed to ellc as third light,
+            ``light_3 = (1 - dilution_factor) / dilution_factor``. Same convention as the SPOC ``CROWDSAP`` keyword.
         """
+        dilution_factor = 1.0 if dilution_factor is None else float(dilution_factor)
+        if not 0 < dilution_factor <= 1:
+            raise ValueError(f"dilution_factor must be in (0, 1], got {dilution_factor}")
         self.inject_dir = inject_dir
         self.time = time
         self.flux = flux
@@ -52,6 +61,7 @@ class InjectModel:
         self.rplanet = rplanet
         self.exposure_time = exposure_time
         self.ab = ab
+        self.dilution_factor = dilution_factor
 
     @staticmethod
     def _map_planet_radius_to_mass(radius):
@@ -67,6 +77,15 @@ class InjectModel:
         if mass > max_mass:
             mass = max_mass
         return mass.to(u.M_earth).value
+    @staticmethod
+    def third_light(dilution_factor):
+        """ellc ``light_3`` (third light relative to the target's flux) for a target flux fraction in the aperture.
+
+        :param dilution_factor: fraction of the aperture flux that comes from the target, in (0, 1]
+        :return: ``(1 - dilution_factor) / dilution_factor``; 0 for an undiluted target
+        """
+        return (1. - dilution_factor) / dilution_factor
+
     @staticmethod
     def make_model(inject_model):
         """
@@ -88,7 +107,7 @@ class InjectModel:
             radius_2=inject_model.rplanet.to(u.au) / a,  # convert from Rearth (equatorial) into AU and then into units of a
             sbratio=0,
             incl=90,
-            light_3=0,
+            light_3=InjectModel.third_light(inject_model.dilution_factor),
             t_zero=inject_model.t0,
             period=inject_model.period,
             a=None,
@@ -123,6 +142,8 @@ class InjectModel:
             params.u = inject_model.ab  # limb darkening coefficients [u1, u2, u3, u4]
             model = batman.TransitModel(params, inject_model.time)  # initializes model
             model = model.light_curve(params)
+            # batman has no third light: dilute by hand, the same as ellc's light_3
+            model = 1. + inject_model.dilution_factor * (model - 1.)
         if not (model[0] > 0):
             result_flux = []
             result_time = []

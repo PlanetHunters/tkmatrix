@@ -75,6 +75,7 @@ The file is YAML; the reference with every property and its comment is
 | `MAX_RADIUS` | Largest planet radius, in Earth radii. |
 | `STEPS_RADIUS` | Number of radii of the grid. |
 | `RADIUS_GRID_GEOM` | `lin` or `log` spacing of the radii. |
+| `DILUTION_FACTOR` | Fraction of the aperture flux that comes from the target, in (0, 1]; `1` (default) injects undiluted transits. Smaller values multiply the injected depth by it (ellc third light), as the light of other stars in the aperture would. Use it when the curve is not corrected for that light, e.g. an unresolved companion; SPOC PDCSAP curves are already corrected with `CROWDSAP`, so do not dilute them again. Same convention as `CROWDSAP`. |
 | `MIN_PERIOD_SEARCH` | Shortest period of the recovery search. |
 | `MAX_PERIOD_SEARCH` | Longest period of the recovery search; larger than `MAX_PERIOD`. |
 | `FIT_METHOD` | `tls`, `bls` (TLS with a box shaped transit) or `bls-periodogram`. |
