@@ -7,6 +7,11 @@ releases on GitHub and PyPI.
 
 ### Added
 
+- `DILUTION_FACTOR` (`MATRIX.inject(..., dilution_factor=...)`): the fraction of the aperture flux that comes from the
+  target star, in (0, 1]. The injected transits are diluted by it, as the light of other stars in the aperture would dilute
+  a real one: it goes to ellc as third light, `light_3 = (1 - DILUTION_FACTOR) / DILUTION_FACTOR`, and the batman fallback
+  scales the depth by hand. `1`, the default, injects as before. It is meant for curves that are not corrected for that
+  light, such as a star with an unresolved companion; SPOC PDCSAP curves are already corrected with `CROWDSAP`.
 - `--resume` (`MATRIX.recovery(..., resume=True)`): an interrupted photometric run is continued where it stopped instead of
   starting again. The reports were already written scenario by scenario; now the run reopens its directory (the last
   `*_ir_<n>` with an `a_tls_report.csv`, `MATRIX.resumable_inject_dir`), keeps the reports, skips the scenarios already in

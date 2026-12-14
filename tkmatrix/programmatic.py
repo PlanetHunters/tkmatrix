@@ -99,7 +99,8 @@ inject_dir, period_grid, radius_grid = ir.inject(matrix_user_properties["PHASES"
                            radius_grid=matrix_user_properties['RADIUS_GRID'],
                            period_grid_geom=matrix_user_properties["PERIOD_GRID_GEOM"],
                            radius_grid_geom=matrix_user_properties["RADIUS_GRID_GEOM"],
-                           inject_dir=inject_dir)
+                           inject_dir=inject_dir,
+                           dilution_factor=matrix_user_properties.get("DILUTION_FACTOR", 1.0))
 ir.recovery(inject_dir, matrix_user_properties["SNR_THRESHOLD"],
             matrix_user_properties["DETREND_METHOD"],
             matrix_user_properties["DETREND_WS"], matrix_user_properties["FIT_METHOD"],

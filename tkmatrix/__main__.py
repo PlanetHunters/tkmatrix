@@ -229,7 +229,8 @@ if __name__ == '__main__':
                                period_grid_geom=matrix_user_properties["PERIOD_GRID_GEOM"],
                                radius_grid_geom=matrix_user_properties["RADIUS_GRID_GEOM"],
                                inject_dir=inject_dir,
-                                                         system_inclination=system_inclination)
+                               system_inclination=system_inclination,
+                               dilution_factor=matrix_user_properties.get("DILUTION_FACTOR", 1.0))
     if matrix_user_properties["PHASES"] is not None:
         ir.recovery(inject_dir, matrix_user_properties["SNR_THRESHOLD"],
                     matrix_user_properties["DETREND_METHOD"],

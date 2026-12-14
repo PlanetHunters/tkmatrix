@@ -68,6 +68,11 @@ INITIAL_TRANSIT_MASK:
 #    T0: 1455.32
 # Inclination assumed to calculate the maximum period that would cause a transiting event
 SYSTEM_INCLINATION: 90
+# Fraction of the flux in the photometric aperture that comes from the target star, in (0, 1]. The injected transits are
+# diluted by it (ellc third light): their depth is multiplied by DILUTION_FACTOR. 1 injects undiluted transits. Use it
+# when the curve is not corrected for the light of other stars in the aperture (e.g. an unresolved companion); SPOC PDCSAP
+# curves are already corrected with CROWDSAP. Same convention as CROWDSAP.
+DILUTION_FACTOR: 1
 # Fixed period for running an initial detrend of a known periodicity in the curve (like fast-rotations or pulsations).
 AUTO_DETREND_PERIOD:
 # The multiplier applied to the AUTO_DETREND found period to be used as window size for an initial detrend.

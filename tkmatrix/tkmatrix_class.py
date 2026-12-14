@@ -475,7 +475,7 @@ class MATRIX:
 
     def inject(self, phases, min_period, max_period, steps_period, min_radius, max_radius,
                steps_radius, period_grid=None, radius_grid=None, period_grid_geom="lin",
-               radius_grid_geom="lin", inject_dir=None, system_inclination=90):
+               radius_grid_geom="lin", inject_dir=None, system_inclination=90, dilution_factor=1.0):
         """
         Creates the injection of all the synthetic transiting planet scenarios
 
@@ -491,8 +491,15 @@ class MATRIX:
         :param period_grid_geom: [lin|log]
         :param radius_grid_geom: [lin|log]
         :param inject_dir: directory where injected files are stored
+        :param dilution_factor: fraction of the aperture flux that comes from the target star, in (0, 1]. 1 (default)
+            injects undiluted transits; smaller values multiply the injected depth by it, as the light of other stars in
+            the aperture would (ellc third light). Use it when the light curve is not corrected for that light, e.g. an
+            unresolved companion; a PDCSAP curve is already corrected with CROWDSAP.
         :return: the directory where injected files are stored and the period and radius grids
         """
+        dilution_factor = 1.0 if dilution_factor is None else dilution_factor
+        assert isinstance(dilution_factor, (int, float)) and 0 < dilution_factor <= 1, \
+            f"dilution_factor must be in (0, 1], got {dilution_factor}"
         assert phases is not None and isinstance(phases, int) and phases > 0
         if period_grid is not None:
             min_period = np.nanmin(period_grid)
@@ -554,7 +561,11 @@ class MATRIX:
                     rplanet = np.around(rplanet, decimals=2) * u.R_earth
                     # the same arrays for every scenario: make_model writes a new flux and does not modify them
                     inject_models.append(InjectModel(inject_dir, time, flux0, flux_err, self.search_input.rstar, self.search_input.mstar, t0,
-                                                     period, rplanet, self.search_input.exposure_time, self.search_input.ab))
+                                                     period, rplanet, self.search_input.exposure_time, self.search_input.ab,
+                                                     dilution_factor=dilution_factor))
+        if dilution_factor < 1:
+            logging.info(f"Injected transits diluted: target flux fraction {dilution_factor} "
+                         f"(ellc light_3 = {InjectModel.third_light(dilution_factor):.4f})")
         with Pool(processes=self.search_input.cores, initializer=one_thread_per_worker) as pool:
             pool.map(InjectModel.make_model, inject_models)
         return inject_dir, period_grid, radius_grid
