@@ -50,7 +50,7 @@ check, the new smoke and service-error tests) is offline: the 127 tests of the p
 |---|---|---|---|
 | **While developing** | the tests of what you touch, `pytest path -n 4` | your machine | nothing |
 | **Pull request and merge** | `py311-gha`: everything offline and not slow (127 tests: unit, integration, smoke), with the sockets closed, plus the build and clean installation of the package (`tools/verify_package.sh`) | GitHub Actions | the merge |
-| **Every night** | `py311-nightly`: the `network` tests, with two retries a minute apart, then the slow offline ones | GitHub Actions, scheduled | nothing, it reports |
+| **Every night** | `py311-nightly`: the `network` and the `slow` tests, with two retries a minute apart | GitHub Actions, scheduled | nothing, it reports |
 | **Release** (`release.sh --tests`) | `py311-gha` and `py311-local` (the 9 tests of `network` or `slow`): every test, then `tools/verify_package.sh` on the package to be published | the machine of the release | the release |
 | **After the release** | `tools/verify_release.sh VERSION [TIC_ID]`: the published version installed from PyPI in a clean container, its command, and with a TIC id a radial velocity run | any machine with Docker | the announcement |
 
@@ -73,7 +73,9 @@ this strategy the pull request workflow ran every test (26 minutes) and a timeou
 3. **A service error is a skip, not a failure.** A test marked `network` that fails with an error of the network or of the service
    (connection refused, timeout, 429, 5xx, `RemoteServiceError`, a `SearchError` of lightkurve) is reported as skipped with the error
    (`tkmatrix/tests/service_errors.py`, applied in `conftest.py`). An assertion or any other error of the code still fails. If MAST cannot
-   be reached at all, the test is skipped before it starts.
+   be reached at all, the test is skipped before it starts. A test that launches a command checks it with `check_command`, which
+   reads the error in its output: with a plain assertion on the exit code an outage of MAST counts as a failure. A light curve whose
+   download was cut is deleted from the cache, so that the retry downloads it again instead of reading the broken file.
 4. **The night retries** (`--reruns 2 --reruns-delay 60`) and waits `TKMATRIX_TEST_NETWORK_DELAY` seconds (5 in the workflow, 2 by
    default) before every network test; it keeps `~/.lightkurve-cache` between nights.
 

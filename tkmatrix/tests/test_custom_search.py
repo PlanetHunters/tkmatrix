@@ -12,6 +12,7 @@ from lcbuilder.star.starinfo import StarInfo
 
 from tkmatrix.__main__ import extract_custom_class
 from tkmatrix.custom_algorithms.custom_search import CustomSearchAlgorithm
+from tkmatrix.tests.service_errors import check_command
 from tkmatrix.tkmatrix_class import MATRIX
 
 NOT_FOUND = ([False], [1.0], [1.0], [0], [0.1], [3.0], [0.0])
@@ -94,7 +95,7 @@ def test_the_command_runs_the_search_of_the_user(tmp_path):
                           str(tmp_path / "properties.yaml"), "--dir", str(tmp_path)],
                          capture_output=True, text=True, timeout=600)
 
-    assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]
+    check_command(run)
     report = pd.read_csv(tmp_path / "TIC305048087_ir_0" / "a_tls_report.csv")
     assert sorted(zip(report["period"], report["radius"])) == [(2, 2), (2, 4), (4, 2), (4, 4)]
     assert report["found"].all()

@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from tkmatrix.tests.service_errors import is_service_error
+from tkmatrix.tests.service_errors import is_service_error, remove_corrupt_download
 
 NETWORK_HOSTS = (("mast.stsci.edu", 443),)
 _reachability = {}
@@ -64,6 +64,10 @@ def pytest_runtest_makereport(item, call):
     report = outcome.get_result()
     if call.when == "call" and report.failed and call.excinfo is not None \
             and item.get_closest_marker("network") is not None and is_service_error(call.excinfo.value):
+        # Without the broken file a retry (--reruns) downloads it again, so it stays a failure while there are retries left.
+        if remove_corrupt_download(call.excinfo.value) \
+                and getattr(item, "execution_count", 1) <= (getattr(item.config.option, "reruns", 0) or 0):
+            return
         report.outcome = "skipped"
         report.longrepr = (str(item.fspath), item.location[1] or 0,
                            f"Skipped: online service error ({type(call.excinfo.value).__name__}): {call.excinfo.value}")
