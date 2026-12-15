@@ -1447,10 +1447,10 @@ class MATRIX:
                                                                                transits_min_count)
         if custom_search_algorithm is not None:
             return custom_search_algorithm.search(time, flux, rstar, rstar_min, rstar_max, mass, mstar_min, mstar_max,
-                                                ab, epoch, period, min_period, max_period, min_snr, cores,
-                                                transit_template, detrend_method, ws, transits_min_count,
-                                                  signal_selection_mode, run_limit, period_match_tolerance,
-                                                  epoch_match_tolerance)
+                                                  ab, epoch, period, min_period, max_period, min_snr, cores,
+                                                  transit_template, detrend_method, ws, transits_min_count,
+                                                  signal_selection_mode, run_limit, oversampling,
+                                                  period_match_tolerance, epoch_match_tolerance)
         elif transit_template == 'bls-periodogram':
             return BlsCustomSearchAlgorithm()\
                     .search(time, flux, rstar, rstar_min, rstar_max, mass, mstar_min, mstar_max,

@@ -41,7 +41,8 @@ tkmatrix/
 ├── rv.py                    # RV injection, recovery and fitting, built on ravex
 ├── bayesian.py              # Bayesian analysis utilities
 ├── custom_algorithms/        # Pluggable search algorithms
-│   └── CustomSearchAlgorithm.py
+│   ├── custom_search.py                # CustomSearchAlgorithm, the interface of CUSTOM_SEARCH_ALGORITHM
+│   └── BlsCustomSearchAlgorithm.py     # bls-periodogram
 ├── ravex/                   # RV engine, pinned to a tag (git submodule). Never depend on `ravex` from PyPI: it is an unrelated package
 ├── properties.yaml          # Default/reference configuration schema
 ├── programmatic.py           # Example programmatic API usage
@@ -49,6 +50,7 @@ tkmatrix/
     ├── test_rv_unit.py, test_ellc_dependency.py   # unit
     ├── test_rv_integration.py                      # integration, offline (only the loading of the star is stubbed)
     ├── test_tkmatrix.py, test_rv_e2e.py            # real MAST: network and slow
+    ├── test_custom_search.py                       # a search of the user: unit, and the command (network)
     ├── test_docs_commands.py                       # smoke: the documents show commands and properties that exist
     └── service_errors.py, test_service_errors.py   # which errors are the service's and not the code's
 ```
@@ -165,6 +167,7 @@ docker run -it -v $(pwd):/work tkmatrix
 | `batman-package==2.5.3` | Transit modeling |
 | `numpy==2.1.1` | Core numerics |
 | `astropy==7.0.1`, `astroquery==0.4.10` | Astronomy stack |
+| `mock`, `pyparsing` | Not dependencies, on purpose: tkmatrix does not import them, and an exact version here blocks the installation next to SHERLOCK |
 | `matplotlib==3.10.1`, `seaborn==0.13.2`, `corner==2.2.3` | Plotting |
 | `Cython==3.0.6`, `numba==0.61.2`, `pybind11==2.11.1` | Compiled extensions |
 
