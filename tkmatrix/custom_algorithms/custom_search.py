@@ -43,5 +43,7 @@ class CustomSearchAlgorithm(ABC):
         :param oversampling: the density of the period grid
         :param period_match_tolerance: the tolerance for the period match
         :param epoch_match_tolerance: the tolerance for the epoch match
+        :return: a tuple of lists with one item per run: whether the signal was found, SNRs, SDEs, run indexes, durations
+            (days), periods (days) and epochs. The last item of each one is the result of the scenario.
         """
         pass

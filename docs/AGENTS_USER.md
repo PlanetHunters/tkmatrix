@@ -79,6 +79,7 @@ The file is YAML; the reference with every property and its comment is
 | `MIN_PERIOD_SEARCH` | Shortest period of the recovery search. |
 | `MAX_PERIOD_SEARCH` | Longest period of the recovery search; larger than `MAX_PERIOD`. |
 | `FIT_METHOD` | `tls`, `bls` (TLS with a box shaped transit) or `bls-periodogram`. |
+| `CUSTOM_SEARCH_ALGORITHM` | Path to a Python file with your own search, used instead of `FIT_METHOD`. The class has the name of the file and extends `tkmatrix.custom_algorithms.custom_search.CustomSearchAlgorithm`, whose docstring lists what `search` receives and returns. |
 | `RUN_LIMIT` | Search trials for each scenario before it counts as not recovered. |
 | `SNR_THRESHOLD` | SNR a found signal needs to count as recovered. |
 | `SIGNAL_SELECTION_MODE` | `period-epoch` or `period`: what has to match the injection. |

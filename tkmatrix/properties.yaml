@@ -106,7 +106,8 @@ OUTLIERS_SIGMA: 3
 ELEANOR_CORRECTED_FLUX: 'pca_flux'
 # Custom algorithm for curve preparation. Example: https://github.com/PlanetHunters/SHERLOCK/blob/master/examples/custom_algorithms/ButterworthCurvePreparer.py
 PREPARE_ALGORITHM:
-# Custom search algorithm. More documentation is needed.
+# Path to a Python file with your own search, e.g. /path/MySearch.py. It must hold a class with the name of the file that extends
+# tkmatrix.custom_algorithms.custom_search.CustomSearchAlgorithm. Its search() runs once per scenario instead of FIT_METHOD.
 CUSTOM_SEARCH_ALGORITHM:
 # Default cache dir for Lightkurve. Defaults to official one.
 CACHE_DIR:

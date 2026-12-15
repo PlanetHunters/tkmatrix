@@ -22,6 +22,12 @@ releases on GitHub and PyPI.
 
 ### Fixed
 
+- `CUSTOM_SEARCH_ALGORITHM`: a search that followed the interface (`CustomSearchAlgorithm.search`) failed in every scenario
+  with `missing 1 required positional argument`, because the recovery did not pass `oversampling`. It does now, so **a class
+  written without that parameter to avoid the error has to add it**, between `run_limit` and `period_match_tolerance`.
+- tkmatrix no longer requires `mock==5.2.0` and `pyparsing==3.2.3`, which it never imports (the tests use `unittest.mock`, and
+  matplotlib asks for the `pyparsing` it needs). They made it impossible to install it together with SHERLOCK, which pins
+  `mock==4.0.3` and, through dearwatson, `pyparsing==2.4.7`.
 - The user guide and `properties.yaml` offered `FIT_METHOD: grazing`, which the recovery refuses.
 - `docs/AGENTS_USER.md` says how to use `MATRIX` from Python, what to do when something goes wrong and how to cite, and has
   the GPU recovery in its own section.

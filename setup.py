@@ -30,8 +30,6 @@ setuptools.setup(
                         "ellc==1.9.0", # Light curve models (Fortran, built with gfortran at install time)
                         "gputls==2.2.7", # GPU TLS recovery (SEARCH_ENGINE: gpu); CuPy is CUDA-specific and optional
                         "lcbuilder==0.28.2",
-                        "mock==5.2.0",
-                        'pyparsing==3.2.3', # Matplotlib dependency
                         "seaborn==0.13.2",
                         'setuptools>=41.0.0',
                         "sklearn==0.0",
