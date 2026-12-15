@@ -182,7 +182,7 @@ have conditions (`network`: needs MAST; `slow`: about a minute or more), all dec
 ```bash
 tox -e py311-gha     # what the pull request runs: offline and not slow, in parallel, with the sockets closed
 tox -e py311-local   # what the gha stage leaves out: network and slow (the release runs both)
-tox -e py311-nightly # what runs every night in the CI: the network tests with retries, then the slow offline ones
+tox -e py311-nightly # what runs every night in the CI: the network and the slow tests, with retries
 pytest -m "not network and not slow" tkmatrix/tests    # the same as gha, without tox, while you work
 ```
 

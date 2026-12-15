@@ -9,6 +9,8 @@ import pandas as pd
 import pytest
 import yaml
 
+from tkmatrix.tests.service_errors import check_command
+
 # The real command in a subprocess: the star is downloaded from MAST (network). The run with photometry takes 213 s on 2 threads (slow).
 pytestmark = [pytest.mark.e2e, pytest.mark.network]
 
@@ -40,7 +42,7 @@ def run_cli(tmp_path, photometry):
 
 
 def assert_rv_outputs(tmp_path, result):
-    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
+    check_command(result)
     directories = glob.glob(str(tmp_path / "TIC220513363_ir_*"))
     assert len(directories) == 1
     inject_dir = directories[0]
