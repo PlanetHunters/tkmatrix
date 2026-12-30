@@ -167,7 +167,8 @@ if __name__ == '__main__':
     exptime = matrix_user_properties["EXPOSURE_TIME"]
     eleanor_corr_flux = matrix_user_properties["ELEANOR_CORRECTED_FLUX"]
     cache_dir = matrix_user_properties["CACHE_DIR"]
-    search_engine = matrix_user_properties["SEARCH_ENGINE"]
+    if matrix_user_properties.get("SEARCH_ENGINE", "cpu") != "cpu":
+        logging.warning("SEARCH_ENGINE is no longer used: the recovery runs on the CPU")
     period_match_tolerance = matrix_user_properties["PERIOD_MATCH_TOLERANCE"]
     epoch_match_tolerance = matrix_user_properties["EPOCH_MATCH_TOLERANCE"]
     system_inclination = matrix_user_properties["SYSTEM_INCLINATION"]
@@ -178,8 +179,7 @@ if __name__ == '__main__':
                 high_rms_threshold, high_rms_bin_hours, initial_smooth_enabled, auto_detrend_enabled,
                 auto_detrend_method, auto_detrend_ratio, auto_detrend_period, prepare_algorithm, cache_dir,
                 oscillation_reduction, oscillation_min_snr, oscillation_amplitude_threshold, oscillation_ws_percent,
-                oscillation_min_period, oscillation_max_period, matrix_user_properties["CPUS"],
-                search_engine=search_engine)
+                oscillation_min_period, oscillation_max_period, matrix_user_properties["CPUS"])
     if matrix_user_properties['PHASES'] is None and ((rv is None) or (rv is not None and rv['FILE'] is None)):
         print("You either need to define a photometry or a RV injection and recovery scenario.")
         exit(1)

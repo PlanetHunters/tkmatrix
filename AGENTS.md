@@ -161,8 +161,7 @@ docker run -it -v $(pwd):/work tkmatrix
 | Package | Purpose |
 |---------|---------|
 | `lcbuilder==0.28.2` | Light curve building, object info, star catalogs |
-| `gputls` | GPU period scan of the recovery (`tkmatrix/gtls_search.py`); CuPy is not a dependency |
-| `foldedleastsquares` | TLS search engine (comes through `lcbuilder`, which pins it exactly) |
+| `transitleastsquares` | TLS search engine (comes through `lcbuilder`, which pins it exactly) |
 | `lightkurve==2.5.0` | Mission data download |
 | `batman-package==2.5.3` | Transit modeling |
 | `numpy==2.1.1` | Core numerics |
@@ -314,5 +313,5 @@ old). Performance changes included: a number, a default, a log line, a file or a
 Before you open the pull request: list what your change alters that a reader could rely on; search every surface for it (`grep -rn` the
 property, the file name, the old number); update what you find; run `test_docs_commands.py`; and put a `## Docs` section in the
 description with what you updated, or `Docs: not needed, because ...`. The template of the pull request has it. When a change of
-`lcbuilder`, `foldedleastsquares` or `ravex` alters what tkmatrix does or shows, the pull request that bumps the pin here updates these
+`lcbuilder`, `transitleastsquares` or `ravex` alters what tkmatrix does or shows, the pull request that bumps the pin here updates these
 documents. Numbers in documents say where they come from (target, machine, repetitions) and are ratios, not promises in seconds.

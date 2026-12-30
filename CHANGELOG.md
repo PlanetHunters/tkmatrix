@@ -5,6 +5,17 @@ releases on GitHub and PyPI.
 
 ## Unreleased
 
+### Breaking
+
+- The GPU recovery is gone: `SEARCH_ENGINE` in the properties (a `gpu` value logs a warning and runs on the CPU), the
+  `search_engine` argument of `MATRIX`, `tkmatrix/gtls_search.py` and the `gputls` dependency. TLS on the CPU is now fast
+  enough.
+- `lcbuilder` 1.0.0: the recovery uses upstream `transitleastsquares` 2.5.2 instead of the `foldedleastsquares` fork, and
+  `wotan` 2.1.6. The fork's `tailed` and `custom` transit templates do not exist there, and the SDE values differ slightly
+  (the fork corrected the power spectrum further). The GP detrending asks wotan to clip outliers (`robust=True`), which it
+  did by itself before.
+- `batman-package` is declared: it only came through the fork.
+
 ### Added
 
 - `DILUTION_FACTOR` (`MATRIX.inject(..., dilution_factor=...)`): the fraction of the aperture flux that comes from the

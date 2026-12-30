@@ -80,15 +80,13 @@ eleanor_corr_flux = "pca_flux"
 cache_dir = None
 if cache_dir is None:
     cache_dir = os.path.expanduser('~') + "/"
-search_engine = 'cpu'
 run_dir = './'
 ir = MATRIX(target, matrix_user_properties["SECTORS"], author, run_dir, False, star_info, file, exptime,
                 initial_mask, initial_transit_mask, eleanor_corr_flux, outliers_sigma, high_rms_enabled,
                 high_rms_threshold, high_rms_bin_hours, initial_smooth_enabled, auto_detrend_enabled,
                 auto_detrend_method, auto_detrend_ratio, auto_detrend_period, prepare_algorithm, cache_dir,
                 oscillation_reduction, oscillation_min_snr, oscillation_amplitude_threshold, oscillation_ws_percent,
-                oscillation_min_period, oscillation_max_period, matrix_user_properties["CPUS"],
-                search_engine=search_engine)
+                oscillation_min_period, oscillation_max_period, matrix_user_properties["CPUS"])
 inject_dir = None
 inject_dir, period_grid, radius_grid = ir.inject(matrix_user_properties["PHASES"],
                            matrix_user_properties["MIN_PERIOD"], matrix_user_properties["MAX_PERIOD"],

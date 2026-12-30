@@ -24,12 +24,12 @@ setuptools.setup(
     ],
     python_requires='>=3.11',
     install_requires=['argparse==1.4.0',
+                        'batman-package==2.5.3', # light curves of the injection when ellc fails
                         'beautifulsoup4==4.13.4',
                         'configparser==5.0.1',
                         "corner==2.2.3",
                         "ellc==1.9.0", # Light curve models (Fortran, built with gfortran at install time)
-                        "gputls==2.2.7", # GPU TLS recovery (SEARCH_ENGINE: gpu); CuPy is CUDA-specific and optional
-                        "lcbuilder==0.28.2",
+                        "lcbuilder==1.0.0",
                         "seaborn==0.13.2",
                         'setuptools>=41.0.0',
                         "sklearn==0.0",
