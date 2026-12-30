@@ -28,12 +28,11 @@ ellc==1.9.0
 emcee==3.1.6
 everest-pipeline==2.0.12
 fbpca==1.0
-foldedleastsquares==1.1.15
+transitleastsquares==2.5.2
 fonttools==4.69.1
 frozenlist==1.8.0
 fsspec==2026.9.0
 george==0.4.4
-gputls==2.2.7
 html5lib==1.1
 idna==3.22
 importlib_metadata==10.2.0
@@ -48,7 +47,7 @@ k2plr==0.2.9
 keyring==25.7.0
 kiwisolver==1.5.1
 lazy-importer==0.1.0
-lcbuilder==0.28.2
+lcbuilder==1.0.0
 lightkurve==2.5.0
 llvmlite==0.44.0
 MarkupSafe==3.0.4
@@ -99,7 +98,7 @@ uncertainties==3.2.2
 urllib3==2.4.0
 webencodings==0.6.1
 wheel==0.48.0
-wotan==1.9
+wotan==2.1.6
 wrapt==2.5.2
 xyzservices==2026.9.1
 yarl==1.25.1

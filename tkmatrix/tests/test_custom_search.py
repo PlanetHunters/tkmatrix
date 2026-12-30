@@ -49,7 +49,7 @@ STAR = StarInfo(radius=1.0, mass=1.0)
 
 
 def search_with(algorithm):
-    return MATRIX.search(**SENT, custom_search_algorithm=algorithm, oversampling=4, star_info=STAR, search_engine="cpu")
+    return MATRIX.search(**SENT, custom_search_algorithm=algorithm, oversampling=4, star_info=STAR)
 
 
 def test_every_argument_arrives_under_its_name():

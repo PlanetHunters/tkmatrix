@@ -23,9 +23,7 @@ import wotan
 from lcbuilder.star.HabitabilityCalculator import HabitabilityCalculator
 from lcbuilder.star.starinfo import StarInfo
 from matplotlib.ticker import FormatStrFormatter, NullLocator
-from foldedleastsquares import transitleastsquares
-from tkmatrix.gtls_search import check_search_engine, gpu_power
-from foldedleastsquares import transit_mask, cleaned_array
+from transitleastsquares import transitleastsquares, transit_mask, cleaned_array
 import astropy.units as u
 import os
 import re
@@ -72,7 +70,6 @@ class SearchInput:
     oscillation_min_period: float = 0.002
     oscillation_max_period: float = 0.2
     cores: int = multiprocessing.cpu_count() - 1
-    search_engine: str = 'cpu'
     ab: tuple[float] = None
     rstar = None
     mstar = None
@@ -121,7 +118,7 @@ class MATRIX:
                  auto_detrend_period=None, prepare_algorithm=None, cache_dir=os.path.expanduser('~') + "/",
                  oscillation_reduction=False, oscillation_min_snr=4, oscillation_amplitude_threshold=0.001,
                  oscillation_ws_percent=0.01, oscillation_min_period=0.002, oscillation_max_period=0.2,
-                 cores=multiprocessing.cpu_count() - 1, search_engine='cpu'
+                 cores=multiprocessing.cpu_count() - 1
                  ):
         """Initialize the MATRIX injection-recovery engine.
 
@@ -185,19 +182,16 @@ class MATRIX:
             Maximum oscillation period in days. Default 0.2.
         cores : int, optional
             Number of CPU cores to use. Default ``cpu_count() - 1``.
-        search_engine : str, optional
-            Search engine backend (``'cpu'`` or ``'gpu'``). Default ``'cpu'``.
         """
         assert target is not None and isinstance(target, str)
         assert sectors is not None and (sectors == 'all' or isinstance(sectors, list))
         assert exposure_time is not None and isinstance(exposure_time, (int, float))
         assert initial_transit_mask is None or isinstance(initial_transit_mask, list)
-        check_search_engine(search_engine)
         self.search_input = SearchInput(target, sectors, author, dir, star_info, file, initial_transit_mask, preserve, exposure_time, initial_mask,
                                         eleanor_corr_flux,  outliers_sigma, high_rms_enabled, high_rms_threshold, high_rms_bin_hours, smooth_enabled,
                                         auto_detrend_enabled, auto_detrend_method, auto_detrend_ratio, auto_detrend_period, cache_dir,
                                         oscillation_reduction, oscillation_min_snr, oscillation_amplitude_threshold, oscillation_ws_percent,
-                                        oscillation_min_period, oscillation_max_period, cores, search_engine)
+                                        oscillation_min_period, oscillation_max_period, cores)
         # prepare_algorithm is not a dataclass field of SearchInput (no annotation) and is not in the call above:
         # without this line the PREPARE_ALGORITHM of the properties was silently ignored.
         self.search_input.prepare_algorithm = prepare_algorithm
@@ -971,7 +965,7 @@ class MATRIX:
                                                   search_input.ab, epoch, period, min_period_search, max_period_search, snr_threshold,
                                                   transit_template, detrend_method, detrend_ws, lc_build.transits_min_count, run_limit,
                                                   custom_search_algorithm, oversampling, signal_selection_mode, search_input.star_info,
-                                                  search_input.cores, search_input.search_engine, search_input.period_match_tolerance,
+                                                  search_input.cores, search_input.period_match_tolerance,
                                                   search_input.epoch_match_tolerance)
                             else:
                                 founds = [True]
@@ -1072,7 +1066,7 @@ class MATRIX:
                                       search_input.detrend_method, search_input.detrend_ws, lc_build.transits_min_count,
                                       search_input.run_limit, search_input.custom_search_algorithm, search_input.oversampling,
                                       search_input.signal_selection_mode, search_input.star_info, search_input.cores,
-                                      search_input.search_engine, search_input.period_match_tolerance, search_input.epoch_match_tolerance)
+                                      search_input.period_match_tolerance, search_input.epoch_match_tolerance)
                 else:
                     founds = [True]
                     snrs = [float(str(found_entries.iloc[0]['snr']).split(',')[-1])]
@@ -1361,7 +1355,7 @@ class MATRIX:
     @staticmethod
     def search(time, flux, rstar, rstar_min, rstar_max, mass, mstar_min, mstar_max, ab, epoch,
                period, min_period, max_period, min_snr, transit_template, detrend_method, ws, transits_min_count,
-               run_limit, custom_search_algorithm, oversampling, signal_selection_mode, star_info, cores, search_engine,
+               run_limit, custom_search_algorithm, oversampling, signal_selection_mode, star_info, cores,
                period_match_tolerance, epoch_match_tolerance):
         """Dispatch transit search to the appropriate algorithm.
 
@@ -1418,8 +1412,6 @@ class MATRIX:
             Star parameters.
         cores : int
             Number of CPU cores.
-        search_engine : str
-            Search backend (``'cpu'`` or ``'gpu'``).
         period_match_tolerance : float
             Fractional tolerance for period matching.
         epoch_match_tolerance : float
@@ -1462,13 +1454,13 @@ class MATRIX:
             return MATRIX.tls_search(time, flux, rstar, rstar_min, rstar_max, mass, mstar_min, mstar_max, ab, epoch,
                                      period, min_period, max_period, min_snr, cores, transit_template,
                                      detrend_method, ws, transits_min_count, run_limit, tls_period_grid,
-                                     signal_selection_mode, search_engine, period_match_tolerance,
+                                     signal_selection_mode, period_match_tolerance,
                                      epoch_match_tolerance)
 
     @staticmethod
     def tls_search(time, flux, rstar, rstar_min, rstar_max, mass, mstar_min, mstar_max, ab, epoch,
                      period, min_period, max_period, min_snr, cores, transit_template, detrend_method, ws,
-                     transits_min_count, run_limit, tls_period_grid, signal_selection_mode, search_engine,
+                     transits_min_count, run_limit, tls_period_grid, signal_selection_mode,
                    period_match_tolerance=0.01, epoch_match_tolerance=0.01):
         """Perform iterative Transit Least Squares (TLS) search with signal removal.
 
@@ -1523,8 +1515,6 @@ class MATRIX:
             Pre-computed period grid for TLS.
         signal_selection_mode : str
             Mode for matching detected signals (``'period-epoch'`` or ``'period'``).
-        search_engine : str
-            Search backend (``'cpu'`` or ``'gpu'``).
         period_match_tolerance : float, optional
             Fractional tolerance for period matching. Default 0.01.
         epoch_match_tolerance : float, optional
@@ -1557,7 +1547,7 @@ class MATRIX:
                                      break_tolerance=0.5)
             elif detrend_method == MATRIX.DETREND_GP:
                 flux = wotan.flatten(time, flux, method=MATRIX.DETREND_GP, kernel='matern', kernel_size=ws,
-                                     return_trend=False, break_tolerance=0.5)
+                                     return_trend=False, robust=True, break_tolerance=0.5)
         found_signals = []
         snrs = []
         sdes = []
@@ -1573,17 +1563,12 @@ class MATRIX:
                               M_star=mass,  # mstar/u.M_sun,
                               M_star_min=mstar_min,  # mstar_min/u.M_sun,
                               M_star_max=mstar_max,  # mstar_max/u.M_sun,
-                              period_min=min_period,
-                              period_max=max_period,
                               n_transits_min=transits_min_count,
                               show_progress_bar=False,
                               use_threads=cores,
                               transit_template=transit_template,
                               period_grid=tls_period_grid)
-            if search_engine == 'gpu':
-                results = gpu_power(time, flux, **power_args)
-            else:
-                results = transitleastsquares(time, flux).power(**power_args)
+            results = transitleastsquares(time, flux).power(**power_args)
             snr = results.snr
             if results.snr >= min_snr:
                 intransit_result = transit_mask(time, results.period, 2 * results.duration, results.T0)

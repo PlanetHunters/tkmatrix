@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 import lightkurve
 import wotan
 import numpy as np
-from foldedleastsquares import transit_mask, cleaned_array
+from transitleastsquares import transit_mask, cleaned_array
 from lcbuilder.HarmonicSelector import HarmonicSelector
 from lcbuilder.helper import LcbuilderHelper
 from lcbuilder.star.starinfo import StarInfo

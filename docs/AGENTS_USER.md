@@ -15,17 +15,6 @@ a transit search (TLS, BLS ...) and tells which scenarios are recovered. The res
   `ravex` of PyPI is an unrelated package.
 - From a clone: `git clone --recurse-submodules https://github.com/PlanetHunters/tkmatrix.git` (the submodule is `tkmatrix/ravex`).
 
-### GPU recovery (optional)
-
-With an NVIDIA GPU, install the CuPy build of your CUDA version (e.g. `pip install cupy-cuda13x`) and set
-`SEARCH_ENGINE: 'gpu'` (from Python, `search_engine='gpu'`).
-
-- Only the TLS recovery (`FIT_METHOD: tls` or `bls`) uses it, not `bls-periodogram` nor the injection or the radial velocities.
-- It uses the first GPU; choose another one with the `CUDA_VISIBLE_DEVICES` environment variable.
-- The GPU scans the periods and the CPU refits the best one, so periods, SNR and depths are computed as in a CPU run. The SDE
-  can differ by some tenths: do not mix engines within one recovery map.
-- In tkmatrix 0.16.1 and earlier the option was ignored and the search ran on the CPU.
-
 ## The command
 
 ```bash
@@ -85,7 +74,6 @@ The file is YAML; the reference with every property and its comment is
 | `SIGNAL_SELECTION_MODE` | `period-epoch` or `period`: what has to match the injection. |
 | `PERIOD_MATCH_TOLERANCE` | Relative period difference that counts as a match. |
 | `OVERSAMPLING` | Density of the period grid of the search; higher is slower. |
-| `SEARCH_ENGINE` | `cpu` (default) or `gpu`, see [GPU recovery](#gpu-recovery-optional). |
 | `CPUS` | Processes to use. Each process works with one thread per numerical library (BLAS and OpenMP), so `CPUS` is the number of cores used, whatever the machine does by default. With the `tls` method the scenarios run one after another and `CPUS` is the number of threads of TLS instead. |
 | `DETREND_METHOD` | Detrending applied before the search; `biweight` by default. |
 | `DETREND_WS` | Window of the detrend in days; larger than the curve to detrend nothing. |
@@ -136,7 +124,7 @@ and the recovery start processes.
 from tkmatrix.tkmatrix_class import MATRIX
 
 if __name__ == "__main__":
-    matrix = MATRIX("TIC 220513363", [1], "SPOC", "results", exposure_time=120, cores=4, search_engine="cpu")
+    matrix = MATRIX("TIC 220513363", [1], "SPOC", "results", exposure_time=120, cores=4)
     # phases, min and max period (d), periods, min and max radius (Earth radii), radii
     inject_dir, period_grid, radius_grid = matrix.inject(1, 1.0, 5.0, 3, 1.0, 3.0, 3)
     matrix.recovery(inject_dir, snr_threshold=5, transit_template="tls", run_limit=3, max_period_search=10)
@@ -153,15 +141,12 @@ list of arguments, with the star parameters and the light curve preparation, is 
 | The install fails building `ellc` | `gcc` or `gfortran` is missing. |
 | A connection or server error while the star or the curve is fetched | MAST is unreachable or throttling. Retry later. |
 | `Limb Darkening parameters were not found` | The catalog has none for the star: give them under `STAR` in the properties. |
-| `search_engine='gpu' requires CuPy` | Install the CuPy build of your CUDA version, or use `cpu`. |
-| `search_engine must be one of ('cpu', 'gpu')` | `gpu_approximate` and other values are not accepted. |
-| `MemoryError: One period needs ... MiB of GPU memory` | The GPU is too small or busy. Free it or use `cpu`. |
 | `A recovery worker died (killed by the system ...)` | Usually lack of memory: lower `CPUS`. |
 | `... scenarios failed twice and are not in a_tls_report.csv` | Those scenarios have no result; do not read the map as complete. Report the error that is logged for them. |
 | Everything is `found = False` | Check the grid against the data: `MAX_PERIOD_SEARCH` above `MAX_PERIOD`, radii large enough for the noise, and `SNR_THRESHOLD`. |
 
 When you report a problem (<https://github.com/PlanetHunters/tkmatrix/issues>), give the version (`pip show tkmatrix`), the
-properties file and the error, and say whether it was a CPU or a GPU run.
+properties file and the error.
 
 ## Citing
 
