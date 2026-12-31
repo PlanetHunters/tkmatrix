@@ -8,13 +8,16 @@ libraries: it was not seen in a test on a single sector with an astropy 7 on Lin
 used every core of the server on its own was reported by the owner. One thread per worker is never worse for the workers,
 which is why every pool of the package starts with ``one_thread_per_worker``.
 """
+import numba
 
 
 def one_thread_per_worker(*_):
     """
-    Pool initializer: the BLAS and OpenMP libraries already loaded in this process work with one thread. Without threadpoolctl it does
-    nothing. The arguments are ignored so that it can be the initializer of a pool whose workers also receive other arguments.
+    Pool initializer: the parallel kernels of numba (wotan, TLS) and the BLAS and OpenMP libraries already loaded in this
+    process work with one thread. Without threadpoolctl the libraries are left as they are. The arguments are ignored so that it can be the initializer of a pool whose workers also receive other arguments.
     """
+    # threadpoolctl does not reach the workqueue layer of numba
+    numba.set_num_threads(1)
     try:
         from threadpoolctl import threadpool_limits
     except ImportError:

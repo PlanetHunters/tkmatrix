@@ -285,6 +285,10 @@ scipy and astropy load work with one thread in each worker, because the pool is 
 fails for a `Pool` or `ProcessPoolExecutor` without an `initializer`, and checks inside real workers that they end with one thread
 per library. A new pool needs the initializer; the one of the recovery also sets the lock of the reports (`MATRIX._start_recovery_worker`).
 
+The parallel `numba` kernels (`wotan` 2, TLS 2) also run with one thread in the workers. `tkmatrix` selects numba's `workqueue`
+threading layer (`tkmatrix/__init__.py`): with the OpenMP one, a process forked after a parallel kernel is terminated when it runs
+another. `workqueue` does not admit parallel kernels called from several threads at once.
+
 What was measured (a single sector, 18 000 points, `astropy` 7.0.1 and `numpy` 2.1.1 on Linux under WSL): the BLS search of
 `bls-periodogram` is one thread in this build (a worker on four free cores, with four threads allowed, used as much CPU as wall time),
 and four workers scale 3.7 times. The owner saw the BLS search use every core of an Ubuntu server on its own, presumably BLAS on longer

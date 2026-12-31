@@ -29,6 +29,16 @@ def test_the_workers_of_a_process_pool_executor_have_one_thread_per_library():
     assert in_workers and all(libraries and {n for _, n in libraries} == {1} for libraries in in_workers)
 
 
+def _numba_threads(_):
+    import numba
+    return numba.get_num_threads()
+
+
+def test_the_workers_run_the_numba_kernels_with_one_thread():
+    with multiprocessing.get_context("fork").Pool(2, initializer=one_thread_per_worker) as pool:
+        assert set(pool.map(_numba_threads, range(4))) == {1}
+
+
 def test_the_recovery_workers_also_receive_the_report_lock():
     """The initializer of the recovery composes the limit and the lock (MATRIX._start_recovery_worker)."""
     from tkmatrix.tkmatrix_class import MATRIX

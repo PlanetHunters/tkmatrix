@@ -141,6 +141,7 @@ list of arguments, with the star parameters and the light curve preparation, is 
 | The install fails building `ellc` | `gcc` or `gfortran` is missing. |
 | A connection or server error while the star or the curve is fetched | MAST is unreachable or throttling. Retry later. |
 | `Limb Darkening parameters were not found` | The catalog has none for the star: give them under `STAR` in the properties. |
+| `Terminating: fork() called from a process already using GNU OpenMP` | A parallel `numba` kernel ran before `tkmatrix` was imported. Import `tkmatrix` first or set `NUMBA_THREADING_LAYER=workqueue`. |
 | `A recovery worker died (killed by the system ...)` | Usually lack of memory: lower `CPUS`. |
 | `... scenarios failed twice and are not in a_tls_report.csv` | Those scenarios have no result; do not read the map as complete. Report the error that is logged for them. |
 | Everything is `found = False` | Check the grid against the data: `MAX_PERIOD_SEARCH` above `MAX_PERIOD`, radii large enough for the noise, and `SNR_THRESHOLD`. |
