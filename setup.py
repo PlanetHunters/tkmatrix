@@ -29,7 +29,7 @@ setuptools.setup(
                         'configparser==5.0.1',
                         "corner==2.2.3",
                         "ellc==1.9.0", # Light curve models (Fortran, built with gfortran at install time)
-                        "lcbuilder==1.0.0",
+                        "lcbuilder==1.0.1",
                         "seaborn==0.13.2",
                         'setuptools>=41.0.0',
                         "sklearn==0.0",

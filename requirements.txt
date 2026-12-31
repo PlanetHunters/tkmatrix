@@ -46,7 +46,7 @@ k2plr==0.2.9
 keyring==25.7.0
 kiwisolver==1.5.1
 lazy-importer==0.1.0
-lcbuilder==1.0.0
+lcbuilder==1.0.1
 lightkurve==2.5.0
 llvmlite==0.50.0
 MarkupSafe==3.0.4
