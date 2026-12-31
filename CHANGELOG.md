@@ -5,6 +5,13 @@ releases on GitHub and PyPI.
 
 ## Unreleased
 
+### Fixed
+
+- Forked workers died when the parent process had already run a parallel `numba` kernel (`wotan` 2, TLS 2) on the GNU
+  OpenMP threading layer: the recovery stopped with a misleading "lack of memory" error and the other pools waited for
+  ever. `tkmatrix` now selects the `workqueue` layer unless `NUMBA_THREADING_LAYER` is set. `workqueue` does not admit
+  parallel kernels called from several threads at once.
+
 ### Breaking
 
 - The GPU recovery is gone: `SEARCH_ENGINE` in the properties (a `gpu` value logs a warning and runs on the CPU), the
