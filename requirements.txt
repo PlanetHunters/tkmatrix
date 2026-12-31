@@ -88,7 +88,7 @@ sklearn==0.0
 soupsieve==4.1.6
 tess-point==0.9.2
 threadpoolctl==3.8.0
-tkmatrix==1.0.1
+tkmatrix==1.0.2
 tornado==6.6.2
 tqdm==4.70.2
 transitleastsquares==2.5.2

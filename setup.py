@@ -2,7 +2,7 @@ import setuptools
 
 with open("README.md", "r") as fh:
     long_description = fh.read()
-version = "1.0.1"
+version = "1.0.2"
 
 setuptools.setup(
     name="tkmatrix",
