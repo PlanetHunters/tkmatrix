@@ -5,6 +5,11 @@ releases on GitHub and PyPI.
 
 ## Unreleased
 
+### Changed
+
+- `lcbuilder` 1.0.1: masking known objects of interest no longer erases the flux errors, and the automatic detrending
+  only reports a periodicity when the amplitude of the peak is above 800 ppm and it is significant.
+
 ### Fixed
 
 - Forked workers died when the parent process had already run a parallel `numba` kernel (`wotan` 2, TLS 2) on the GNU
